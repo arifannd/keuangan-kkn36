@@ -926,16 +926,17 @@ function _cF(ref, s, f, v){ return `<c r="${ref}" s="${s}"><f>${f.replace(/^=/, 
 function _sheetXml(o){
   const dim = o.dim, cols = o.cols.map(c => `<col min="${c[0]}" max="${c[1]}" width="${c[2]}" customWidth="1"/>`).join('');
   const merges = o.merges.length ? `<mergeCells count="${o.merges.length}">${o.merges.map(m => `<mergeCell ref="${m}"/>`).join('')}</mergeCells>` : '';
-  const freeze = o.freeze ? `<pane ySplit="${o.freeze[0]}" xSplit="${o.freeze[1] || 0}" topLeftCell="${o.freeze[2]}" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft" activeCell="${o.freeze[2]}" sqref="${o.freeze[2]}"/>` : '';
+  const ap = o.freeze ? ((o.freeze[1] && o.freeze[0]) ? 'bottomRight' : (o.freeze[0] ? 'bottomLeft' : 'topRight')) : '';
+  const freeze = o.freeze ? `<pane ySplit="${o.freeze[0]}" xSplit="${o.freeze[1] || 0}" topLeftCell="${o.freeze[2]}" activePane="${ap}" state="frozen"/><selection pane="${ap}" activeCell="${o.freeze[2]}" sqref="${o.freeze[2]}"/>` : '';
   const filter = o.filter ? `<autoFilter ref="${o.filter}"/>` : '';
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>` +
     `<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">` +
     `<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><dimension ref="${dim}"/><sheetViews><sheetView showGridLines="0" workbookViewId="0">${freeze}</sheetView></sheetViews>` +
     `<sheetFormatPr defaultRowHeight="15"/><cols>${cols}</cols>` +
-    `<sheetData>${o.rows}</sheetData>${merges}${filter}` +
+    `<sheetData>${o.rows}</sheetData>${filter}${merges}` +
+    `<printOptions gridLines="0"/><pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/>` +
     `<pageSetup paperSize="9" orientation="${o.orient}" fitToWidth="1" fitToHeight="${o.fitH}"/>` +
-    `<pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/>` +
-    `<printOptions gridLines="0"/><headerFooter><oddFooter>Laporan Keuangan KKN Kelompok 36 \u2014 Tepus, Sidoharjo  &amp;P dari &amp;N</oddFooter></headerFooter>` +
+    `<headerFooter><oddFooter>Laporan Keuangan KKN Kelompok 36 \u2014 Tepus, Sidoharjo  &amp;P dari &amp;N</oddFooter></headerFooter>` +
     `</worksheet>`;
 }
 function _titleRows(title, sub, info, ncols, lastRow){
