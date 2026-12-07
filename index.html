@@ -310,7 +310,7 @@ table.kas th.nama{background:var(--card2)}
     <div class="card">
       <h2>📄 Laporan</h2>
       <div class="btnrow"><button class="btn" onclick="exportCSV()">⬇️ Excel (.csv)</button><button class="btn red" onclick="window.print()">🖨️ Cetak / PDF</button></div>
-      <div class="btnrow" style="margin-top:8px"><button class="btn" onclick="exportXLSX()">📊 Excel (.xlsx) — format laporan rapi</button></div>
+      <div class="btnrow" style="margin-top:8px"><button class="btn" onclick="exportXLSX()">📊 Excel (.xlsx) — laporan bendahara siap print</button></div>
       <p class="muted" style="margin-top:8px">File .xlsx berisi 4 sheet (Ringkasan, Pengeluaran, Pemasukan, Kas Mingguan) dengan data saat ini — langsung bisa di-print, semua total pakai rumus Excel.</p>
       <p class="muted" style="margin-top:8px">Tombol Cetak membuka tampilan laporan siap cetak — pilih “Save as PDF” di dialog print untuk menyimpan PDF.</p>
     </div>
@@ -832,14 +832,18 @@ const _XF_FONTS = [
   '<font><sz val="10"/><color rgb="FF475569"/><name val="Calibri"/></font>',
   '<font><sz val="11"/><b/><color rgb="FF15803D"/><name val="Calibri"/></font>',
   '<font><sz val="11"/><b/><color rgb="FF14532D"/><name val="Calibri"/></font>',
-  '<font><sz val="11"/><color rgb="FF94A3B8"/><name val="Calibri"/></font>'
+  '<font><sz val="11"/><color rgb="FF94A3B8"/><name val="Calibri"/></font>',
+  '<font><sz val="11"/><b/><color rgb="FFB45309"/><name val="Calibri"/></font>',
+  '<font><sz val="11"/><b/><color rgb="FFB91C1C"/><name val="Calibri"/></font>',
+  '<font><sz val="10"/><b/><color rgb="FF64748B"/><name val="Calibri"/></font>'
 ];
-const _XF_FILLS = ['none','gray125','15803D','14532D','DCFCE7','B91C1C','1E293B','F8FAFC','FFFFFF','D9E8D2','FDE9C8','D8E4F5','F5D8D8','E8E0F5','BBF7D0']
+const _XF_FILLS = ['none','gray125','15803D','14532D','DCFCE7','B91C1C','1E293B','F8FAFC','FFFFFF','D9E8D2','FDE9C8','D8E4F5','F5D8D8','E8E0F5','BBF7D0','FEF3C7','FEE2E2']
   .map(c => c === 'none' ? '<fill><patternFill patternType="none"/></fill>'
     : c === 'gray125' ? '<fill><patternFill patternType="gray125"/></fill>'
     : `<fill><patternFill patternType="solid"><fgColor rgb="FF${c}"/><bgColor rgb="FF${c}"/></patternFill></fill>`);
 const _B_THIN = '<border><left style="thin"><color rgb="FFD1D5DB"/></left><right style="thin"><color rgb="FFD1D5DB"/></right><top style="thin"><color rgb="FFD1D5DB"/></top><bottom style="thin"><color rgb="FFD1D5DB"/></bottom></border>';
 const _B_TOPM = '<border><left style="thin"><color rgb="FFD1D5DB"/></left><right style="thin"><color rgb="FFD1D5DB"/></right><top style="medium"><color rgb="FF14532D"/></top><bottom style="thin"><color rgb="FFD1D5DB"/></bottom></border>';
+const _B_SIG = '<border><left/><right/><top style="thin"><color rgb="FF94A3B8"/></top><bottom/></border>';
 const _XF = [
   /* 0 default */        { f: 0 },
   /* 1 judul */          { f: 1, fill: 2, a: 'left center' },
@@ -881,7 +885,24 @@ const _XF = [
   /* 37 kas kosong */     { f: 15, b: 1, a: 'center center' },
   /* 38 kas kosong alt */ { f: 15, fill: 7, b: 1, a: 'center center' },
   /* 39 total tengah */   { f: 5, fill: 4, b: 2, fmt: 164, a: 'center center' },
-  /* 40 total persen */   { f: 11, fill: 4, b: 2, fmt: 166, a: 'center center' }
+  /* 40 total persen */   { f: 11, fill: 4, b: 2, fmt: 166, a: 'center center' },
+  /* 41 persen hijau */   { f: 4, fill: 4, b: 1, fmt: 166, a: 'center center' },
+  /* 42 persen kuning */  { f: 4, fill: 15, b: 1, fmt: 166, a: 'center center' },
+  /* 43 persen merah */   { f: 4, fill: 16, b: 1, fmt: 166, a: 'center center' },
+  /* 44 status hati2 */   { f: 16, b: 1, a: 'center center' },
+  /* 45 status hati2 alt */ { f: 16, fill: 7, b: 1, a: 'center center' },
+  /* 46 status over */    { f: 17, b: 1, a: 'center center' },
+  /* 47 status over alt */ { f: 17, fill: 7, b: 1, a: 'center center' },
+  /* 48 strip info */     { f: 12, fill: 7, a: 'center center' },
+  /* 49 peran ttd */      { f: 18, a: 'center center' },
+  /* 50 nama ttd */       { f: 5, b: 3, a: 'center center' },
+  /* 51 tanggal kanan */  { f: 4, a: 'right center' },
+  /* 52 saldo berjalan */ { f: 5, b: 1, fmt: 164, a: 'right center' },
+  /* 53 saldo berj alt */ { f: 5, fill: 7, b: 1, fmt: 164, a: 'right center' },
+  /* 54 masuk hijau */    { f: 13, b: 1, fmt: 164, a: 'right center' },
+  /* 55 masuk hijau alt */ { f: 13, fill: 7, b: 1, fmt: 164, a: 'right center' },
+  /* 56 keluar merah */   { f: 17, b: 1, fmt: 164, a: 'right center' },
+  /* 57 keluar merah alt */ { f: 17, fill: 7, b: 1, fmt: 164, a: 'right center' }
 ];
 function _stylesXml(){
   const xfs = _XF.map(x => {
@@ -893,7 +914,7 @@ function _stylesXml(){
     `<numFmts count="3"><numFmt numFmtId="164" formatCode="&quot;Rp&quot; #,##0"/><numFmt numFmtId="165" formatCode="dd mmm yyyy"/><numFmt numFmtId="166" formatCode="0%"/></numFmts>` +
     `<fonts count="${_XF_FONTS.length}">${_XF_FONTS.join('')}</fonts>` +
     `<fills count="${_XF_FILLS.length}">${_XF_FILLS.join('')}</fills>` +
-    `<borders count="3"><border><left/><right/><top/><bottom/><diagonal/></border>${_B_THIN}${_B_TOPM}</borders>` +
+    `<borders count="4"><border><left/><right/><top/><bottom/><diagonal/></border>${_B_THIN}${_B_TOPM}${_B_SIG}</borders>` +
     `<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>` +
     `<cellXfs count="${_XF.length}">${xfs}</cellXfs>` +
     `<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
@@ -928,17 +949,19 @@ function buildXLSX(){
   const masuk = state.transaksi.filter(t => t.jenis === 'masuk');
   const keluar = state.transaksi.filter(t => t.jenis === 'keluar')
     .sort((a, b) => (a.tanggal + a.ket).localeCompare(b.tanggal + b.ket));
+  const semua = [...state.transaksi].sort((a, b) => (a.tanggal + (a.jenis === 'masuk' ? '0' : '1') + a.ket).localeCompare(b.tanggal + (b.jenis === 'masuk' ? '0' : '1') + b.ket));
   const totIn = masuk.reduce((a, t) => a + t.nominal, 0);
   const totOut = keluar.reduce((a, t) => a + t.nominal, 0);
   const tgls = state.transaksi.map(t => t.tanggal).sort();
   const periode = tgls.length ? `Periode ${xlsxTglIndo(tgls[0])} \u2013 ${xlsxTglIndo(tgls[tgls.length - 1])}` : 'Belum ada transaksi';
-  const info = `${periode}  \u2022  Diekspor dari aplikasi Keuangan KKN 36, ${new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}`;
+  const tglCetak = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+  const info = `${periode}  \u2022  Dicetak ${tglCetak} dari aplikasi Keuangan KKN 36`;
   const perPos = {}; state.pos.forEach(p => perPos[p.id] = keluar.filter(t => t.pos === p.id).reduce((a, t) => a + t.nominal, 0));
   const CHIP = { konsumsi: 21, proker: 22, posko: 23, bensin: 24, lain: 25 };
-  const outLast = 6 + keluar.length - 1, inLast = 6 + masuk.length - 1;
+  const outLast = 6 + keluar.length - 1, inLast = 6 + masuk.length - 1, bkLast = 6 + semua.length - 1;
 
   /* --- Ringkasan --- */
-  let r = _titleRows('LAPORAN KEUANGAN', 'KKN Kelompok 36  \u2022  Tepus, Sidoharjo', info, 6);
+  let r = _titleRows('LAPORAN KEUANGAN', 'KKN-T Kelompok 36  \u2022  Kalurahan Sidoharjo, Kapanewon Tepus, Kabupaten Gunungkidul', info, 6);
   const kpi = [
     { lab: 'TOTAL PEMASUKAN', f: `='Pemasukan'!F${inLast + 3}`, v: totIn, ls: 15, vs: 16 },
     { lab: 'TOTAL PENGELUARAN', f: `='Pengeluaran'!F${outLast + 3}`, v: totOut, ls: 17, vs: 18 },
@@ -946,44 +969,85 @@ function buildXLSX(){
   ];
   r += `<row r="5" ht="20">` + kpi.map((k, i) => _cS(_colL(1 + i * 2) + '5', k.ls, k.lab)).join('') + `</row>`;
   r += `<row r="6" ht="32">` + kpi.map((k, i) => _cF(_colL(1 + i * 2) + '6', k.vs, k.f, k.v)).join('') + `</row>`;
-  r += `<row r="7"/>`;
-  r += `<row r="8" ht="24"><c r="A8" s="30" t="inlineStr"><is><t>POS ANGGARAN  \u2014  uang dibagi ke 5 amplop, tiap amplop ada batasnya (pagu)</t></is></c></row>`;
-  r += `<row r="9" ht="26">` + ['Pos Anggaran', 'Pagu (Rp)', 'Terpakai (Rp)', 'Sisa (Rp)', '% Terpakai', 'Status'].map((h, i) => _cS(_colL(i + 1) + '9', 4, h)).join('') + `</row>`;
+  r += `<row r="7" ht="22"><c r="A7" s="48" t="inlineStr"><is><t>${state.transaksi.length} transaksi tercatat  \u2022  ${state.anggota.length} anggota  \u2022  Iuran Rp ${fmtNum(state.iuran)}/minggu</t></is></c></row>`;
+  r += `<row r="8"/>`;
+  r += `<row r="9" ht="24"><c r="A9" s="30" t="inlineStr"><is><t>POS ANGGARAN  \u2014  uang dibagi ke 5 amplop, tiap amplop ada batasnya (pagu)</t></is></c></row>`;
+  r += `<row r="10" ht="26">` + ['Pos Anggaran', 'Pagu (Rp)', 'Terpakai (Rp)', 'Sisa (Rp)', '% Terpakai', 'Status'].map((h, i) => _cS(_colL(i + 1) + '10', 4, h)).join('') + `</row>`;
   state.pos.forEach((p, i) => {
-    const row = 10 + i, alt = i % 2 ? 1 : 0;
+    const row = 11 + i, alt = i % 2 ? 1 : 0;
     const terpakai = perPos[p.id] || 0, sisa = (p.pagu || 0) - terpakai, pct = p.pagu ? terpakai / p.pagu : 0;
     const st = pct >= 1 ? 'Over' : pct >= 0.75 ? 'Hati-hati' : 'Aman';
+    const pctS = pct >= 0.75 ? (pct >= 1 ? 43 : 42) : 41;
+    const stS = st === 'Aman' ? 32 + alt : st === 'Hati-hati' ? 44 + alt : 46 + alt;
     r += `<row r="${row}" ht="22">` +
       _cS('A' + row, 13 + alt, p.nama) +
       _cN('B' + row, 7 + alt, p.pagu || 0) +
       _cF('C' + row, 7 + alt, `SUMIF(Pengeluaran!$D$6:$D$${outLast},"${p.nama}",Pengeluaran!$F$6:$F$${outLast})`, terpakai) +
       _cF('D' + row, 7 + alt, `B${row}-C${row}`, sisa) +
-      _cF('E' + row, 34 + alt, `IF(B${row}=0,0,C${row}/B${row})`, pct) +
-      _cS('F' + row, 32 + alt, st) + `</row>`;
+      _cF('E' + row, pctS, `IF(B${row}=0,0,C${row}/B${row})`, pct) +
+      _cS('F' + row, stS, st) + `</row>`;
   });
   const totPagu = state.pos.reduce((a, p) => a + (p.pagu || 0), 0);
-  r += `<row r="15" ht="24">` +
-    _cS('A15', 13, 'TOTAL') +
-    _cF('B15', 27, 'SUM(B10:B14)', totPagu) +
-    _cF('C15', 27, 'SUM(C10:C14)', totOut) +
-    _cF('D15', 27, 'SUM(D10:D14)', totPagu - totOut) +
-    _cF('E15', 40, 'IF(B15=0,0,C15/B15)', totPagu ? totOut / totPagu : 0) +
-    _cS('F15', 28, '\u2014') + `</row>`;
-  r += `<row r="16"/>`;
-  r += `<row r="17" ht="24"><c r="A17" s="30" t="inlineStr"><is><t>CATATAN</t></is></c></row>`;
+  r += `<row r="16" ht="24">` +
+    _cS('A16', 13, 'TOTAL') +
+    _cF('B16', 27, 'SUM(B11:B15)', totPagu) +
+    _cF('C16', 27, 'SUM(C11:C15)', totOut) +
+    _cF('D16', 27, 'SUM(D11:D15)', totPagu - totOut) +
+    _cF('E16', 40, 'IF(B16=0,0,C16/B16)', totPagu ? totOut / totPagu : 0) +
+    _cS('F16', 28, '\u2014') + `</row>`;
+  r += `<row r="17"/>`;
+  r += `<row r="18" ht="24"><c r="A18" s="30" t="inlineStr"><is><t>CATATAN</t></is></c></row>`;
   const notes = [
     'Pos anggaran = amplop dana. Uang kelompok dibagi ke 5 amplop, tiap amplop ada batasnya (pagu) \u2014 tiap belanja diambil dari satu amplop.',
     'Data awal diimpor dari RAB_KEL_36_TEPUS_SIDOHARJO.xlsx (per 7 Des 2026) dan sudah dihitung ulang; koreksi total Rp 73.500 sudah termasuk di angka ini.',
+    'Angka di laporan ini dihitung otomatis dari data transaksi (rumus Excel) \u2014 bukan diketik manual, jadi bisa dicek ulang.',
     'File ini snapshot data saat diekspor \u2014 transaksi baru di aplikasi tidak otomatis masuk ke file ini.'
   ];
-  notes.forEach((n, i) => { r += `<row r="${18 + i}" ht="30"><c r="A${18 + i}" s="29" t="inlineStr"><is><t>\u2022  ${xlsxEsc(n)}</t></is></c></row>`; });
-  r += `<row r="21"/>`;
-  r += `<row r="22"><c r="A22" s="31" t="inlineStr"><is><t>Diekspor ${new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}  \u2022  Aplikasi Keuangan KKN 36</t></is></c></row>`;
+  notes.forEach((n, i) => { r += `<row r="${19 + i}" ht="30"><c r="A${19 + i}" s="29" t="inlineStr"><is><t>\u2022  ${xlsxEsc(n)}</t></is></c></row>`; });
+  r += `<row r="23"/>`;
+  r += `<row r="24" ht="20"><c r="A24" s="51" t="inlineStr"><is><t>Sidoharjo, ${tglCetak}</t></is></c></row>`;
+  r += `<row r="25" ht="20">` + ['Bendahara', 'Ketua Kelompok', 'Dosen Pembimbing Lapangan'].map((t, i) => _cS(_colL(1 + i * 2) + '25', 49, t)).join('') + `</row>`;
+  r += `<row r="26" ht="42"/>`;
+  r += `<row r="27" ht="20">` + ['( Nama Bendahara )', '( Nama Ketua )', '( Nama DPL )'].map((t, i) => _cS(_colL(1 + i * 2) + '27', 50, t)).join('') + `</row>`;
+  r += `<row r="28"/>`;
+  r += `<row r="29"><c r="A29" s="31" t="inlineStr"><is><t>Diekspor ${tglCetak}  \u2022  Aplikasi Keuangan KKN 36</t></is></c></row>`;
   const ringkasan = _sheetXml({
-    dim: 'A1:F22', orient: 'portrait', fitH: 1,
+    dim: 'A1:F29', orient: 'portrait', fitH: 1,
     cols: [[1, 1, 22], [2, 2, 18], [3, 3, 18], [4, 4, 18], [5, 5, 13], [6, 6, 12]],
-    merges: ['A1:F1', 'A2:F2', 'A3:F3', 'A5:B5', 'A6:B6', 'C5:D5', 'C6:D6', 'E5:F5', 'E6:F6', 'A8:F8', 'A17:F17', 'A18:F18', 'A19:F19', 'A20:F20', 'A22:F22'],
+    merges: ['A1:F1', 'A2:F2', 'A3:F3', 'A5:B5', 'A6:B6', 'C5:D5', 'C6:D6', 'E5:F5', 'E6:F6', 'A7:F7', 'A9:F9', 'A18:F18', 'A19:F19', 'A20:F20', 'A21:F21', 'A22:F22', 'A24:F24', 'A25:B25', 'C25:D25', 'E25:F25', 'A27:B27', 'C27:D27', 'E27:F27', 'A29:F29'],
     rows: r
+  });
+
+  /* --- Buku Kas (saldo berjalan) --- */
+  let b = _titleRows('BUKU KAS', 'KKN Kelompok 36  \u2022  Tepus, Sidoharjo',
+    `${periode}  \u2022  ${semua.length} transaksi  \u2022  Hijau = masuk, merah = keluar, saldo dihitung otomatis`, 7);
+  let saldo = 0;
+  b += `<row r="5" ht="26">` + ['No', 'Tanggal', 'Keterangan', 'Pos Anggaran', 'Masuk (Rp)', 'Keluar (Rp)', 'Saldo (Rp)'].map((h, i) => _cS(_colL(i + 1) + '5', 4, h)).join('') + `</row>`;
+  semua.forEach((t, i) => {
+    const row = 6 + i, alt = i % 2 ? 1 : 0;
+    const saldoF = row === 6 ? `E${row}-F${row}` : `G${row - 1}+E${row}-F${row}`;
+    saldo += t.jenis === 'masuk' ? t.nominal : -t.nominal;
+    b += `<row r="${row}" ht="19">` +
+      _cN('A' + row, 11 + alt, i + 1) +
+      _cN('B' + row, 9 + alt, xlsxSerial(t.tanggal)) +
+      _cS('C' + row, 5 + alt, t.ket) +
+      (t.jenis === 'masuk' ? _cS('D' + row, 11 + alt, '\u2014') : _cS('D' + row, CHIP[t.pos] || 11, posNama(t.pos))) +
+      (t.jenis === 'masuk' ? _cN('E' + row, 54 + alt, t.nominal) : _cS('E' + row, 11 + alt, '\u2014')) +
+      (t.jenis === 'keluar' ? _cN('F' + row, 56 + alt, t.nominal) : _cS('F' + row, 11 + alt, '\u2014')) +
+      _cF('G' + row, 52 + alt, saldoF, saldo) + `</row>`;
+  });
+  const bkTot = bkLast + 3;
+  b += `<row r="${bkTot}" ht="26">` +
+    `<c r="A${bkTot}" s="28"/>` +
+    _cS('B' + bkTot, 26, 'TOTAL (SALDO AKHIR)') +
+    _cF('E' + bkTot, 27, `SUM(E6:E${bkLast})`, totIn) +
+    _cF('F' + bkTot, 27, `SUM(F6:F${bkLast})`, totOut) +
+    _cF('G' + bkTot, 27, `E${bkTot}-F${bkTot}`, totIn - totOut) + `</row>`;
+  const bukuKas = _sheetXml({
+    dim: `A1:G${bkTot}`, orient: 'landscape', fitH: 0,
+    cols: [[1, 1, 6], [2, 2, 15], [3, 3, 50], [4, 4, 16], [5, 5, 17], [6, 6, 17], [7, 7, 17]],
+    merges: ['A1:G1', 'A2:G2', 'A3:G3', `B${bkTot}:D${bkTot}`],
+    freeze: [5, 0, 'A6'], filter: `A5:G${bkLast}`, rows: b
   });
 
   /* --- Pengeluaran --- */
@@ -1040,31 +1104,36 @@ function buildXLSX(){
 
   /* --- Kas Mingguan --- */
   let k = _titleRows('KAS MINGGUAN', 'KKN Kelompok 36  \u2022  Tepus, Sidoharjo',
-    `Iuran Rp ${fmtNum(state.iuran)} / minggu  \u2022  Hijau = sudah bayar  \u2022  \u2014 = belum bayar`, 10);
-  k += `<row r="5" ht="26">` + ['Anggota', ...Array.from({ length: 8 }, (_, i) => 'Minggu ' + (i + 1)), 'Total (Rp)'].map((h, i) => _cS(_colL(i + 1) + '5', 4, h)).join('') + `</row>`;
+    `Iuran Rp ${fmtNum(state.iuran)} / minggu  \u2022  Hijau = sudah bayar  \u2022  \u2014 = belum bayar`, 11);
+  k += `<row r="5" ht="26">` + ['Anggota', ...Array.from({ length: 8 }, (_, i) => 'Minggu ' + (i + 1)), 'Total (Rp)', 'Status'].map((h, i) => _cS(_colL(i + 1) + '5', 4, h)).join('') + `</row>`;
   state.anggota.forEach((a, i) => {
     const row = 6 + i, alt = i % 2 ? 1 : 0;
+    const nPaid = state.kas[a.id] ? Object.keys(state.kas[a.id]).length : 0;
     k += `<row r="${row}" ht="22">` + _cS('A' + row, 13 + alt, a.nama);
     for (let mg = 1; mg <= 8; mg++){
       const paid = !!(state.kas[a.id] && state.kas[a.id][String(mg)]);
       k += paid ? _cN(_colL(1 + mg) + row, 36, state.iuran)
                 : _cS(_colL(1 + mg) + row, 37 + alt, '\u2014');
     }
-    k += _cF('J' + row, 7 + alt, `SUM(B${row}:I${row})`, (state.kas[a.id] ? Object.keys(state.kas[a.id]).length : 0) * state.iuran) + `</row>`;
+    k += _cF('J' + row, 7 + alt, `SUM(B${row}:I${row})`, nPaid * state.iuran);
+    k += _cS('K' + row, nPaid >= 8 ? 32 + alt : 46 + alt, nPaid >= 8 ? 'Lunas' : `Kurang ${8 - nPaid} minggu`) + `</row>`;
   });
   const kTot = 6 + state.anggota.length + 1;
+  const kLastRow = 6 + state.anggota.length - 1;
   k += `<row r="${kTot}" ht="26">` + _cS('A' + kTot, 13, 'TOTAL');
   for (let mg = 1; mg <= 8; mg++){
     const col = _colL(1 + mg);
-    k += _cF(col + kTot, 39, `SUM(${col}6:${col}${6 + state.anggota.length - 1})`,
+    k += _cF(col + kTot, 39, `SUM(${col}6:${col}${kLastRow})`,
       state.anggota.filter(a => state.kas[a.id] && state.kas[a.id][String(mg)]).length * state.iuran);
   }
-  k += _cF('J' + kTot, 27, `SUM(J6:J${6 + state.anggota.length - 1})`,
-    state.anggota.reduce((a, x) => a + (state.kas[x.id] ? Object.keys(state.kas[x.id]).length : 0), 0) * state.iuran) + `</row>`;
+  k += _cF('J' + kTot, 27, `SUM(J6:J${kLastRow})`,
+    state.anggota.reduce((a, x) => a + (state.kas[x.id] ? Object.keys(state.kas[x.id]).length : 0), 0) * state.iuran);
+  k += _cF('K' + kTot, 28, `COUNTIF(K6:K${kLastRow},"Lunas")`,
+    state.anggota.filter(a => state.kas[a.id] && Object.keys(state.kas[a.id]).length >= 8).length) + `</row>`;
   const kas = _sheetXml({
-    dim: `A1:J${kTot}`, orient: 'landscape', fitH: 1,
-    cols: [[1, 1, 18], [2, 9, 14], [10, 10, 17]],
-    merges: ['A1:J1', 'A2:J2', 'A3:J3'],
+    dim: `A1:K${kTot}`, orient: 'landscape', fitH: 1,
+    cols: [[1, 1, 18], [2, 9, 14], [10, 10, 17], [11, 11, 18]],
+    merges: ['A1:K1', 'A2:K2', 'A3:K3'],
     freeze: [5, 1, 'B6'], rows: k
   });
 
@@ -1075,7 +1144,7 @@ function buildXLSX(){
     `<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>` +
     `<Default Extension="xml" ContentType="application/xml"/>` +
     `<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>` +
-    [1, 2, 3, 4].map(i => `<Override PartName="/xl/worksheets/sheet${i}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('') +
+    [1, 2, 3, 4, 5].map(i => `<Override PartName="/xl/worksheets/sheet${i}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('') +
     `<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>` +
     `</Types>`;
   const rels = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>` +
@@ -1083,13 +1152,14 @@ function buildXLSX(){
     `<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`;
   const wbrels = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>` +
     `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">` +
-    [1, 2, 3, 4].map(i => `<Relationship Id="rId${i}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i}.xml"/>`).join('') +
-    `<Relationship Id="rId5" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`;
+    [1, 2, 3, 4, 5].map(i => `<Relationship Id="rId${i}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i}.xml"/>`).join('') +
+    `<Relationship Id="rId6" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`;
   const wbxml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>` +
     `<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">` +
     `<sheets>` +
-    `<sheet name="Ringkasan" sheetId="1" r:id="rId1"/><sheet name="Pengeluaran" sheetId="2" r:id="rId2"/>` +
-    `<sheet name="Pemasukan" sheetId="3" r:id="rId3"/><sheet name="Kas Mingguan" sheetId="4" r:id="rId4"/>` +
+    `<sheet name="Ringkasan" sheetId="1" r:id="rId1"/><sheet name="Buku Kas" sheetId="2" r:id="rId2"/>` +
+    `<sheet name="Pengeluaran" sheetId="3" r:id="rId3"/><sheet name="Pemasukan" sheetId="4" r:id="rId4"/>` +
+    `<sheet name="Kas Mingguan" sheetId="5" r:id="rId5"/>` +
     `</sheets><calcPr fullCalcOnLoad="1"/></workbook>`;
   return _zipStore([
     { name: '[Content_Types].xml', data: u(ct) },
@@ -1098,9 +1168,10 @@ function buildXLSX(){
     { name: 'xl/_rels/workbook.xml.rels', data: u(wbrels) },
     { name: 'xl/styles.xml', data: u(_stylesXml()) },
     { name: 'xl/worksheets/sheet1.xml', data: u(ringkasan) },
-    { name: 'xl/worksheets/sheet2.xml', data: u(pengeluaran) },
-    { name: 'xl/worksheets/sheet3.xml', data: u(pemasukan) },
-    { name: 'xl/worksheets/sheet4.xml', data: u(kas) }
+    { name: 'xl/worksheets/sheet2.xml', data: u(bukuKas) },
+    { name: 'xl/worksheets/sheet3.xml', data: u(pengeluaran) },
+    { name: 'xl/worksheets/sheet4.xml', data: u(pemasukan) },
+    { name: 'xl/worksheets/sheet5.xml', data: u(kas) }
   ]);
 }
 function exportXLSX(){
