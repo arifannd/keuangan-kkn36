@@ -202,7 +202,6 @@ table.kas th.nama{background:var(--card2)}
     </div>
     <div class="btnrow">
       <button class="btn ghost" onclick="switchTab('kas')">📅 Kas Mingguan</button>
-      <button class="btn ghost" onclick="exportCSV()">⬇️ Export Excel (CSV)</button>
     </div>
   </section>
 
@@ -309,8 +308,8 @@ table.kas th.nama{background:var(--card2)}
     </div>
     <div class="card">
       <h2>📄 Laporan</h2>
-      <div class="btnrow"><button class="btn" onclick="exportCSV()">⬇️ Excel (.csv)</button><button class="btn red" onclick="window.print()">🖨️ Cetak / PDF</button></div>
-      <div class="btnrow" style="margin-top:8px"><button class="btn" onclick="exportXLSX()">📊 Excel (.xlsx) — laporan bendahara siap print</button></div>
+      <div class="btnrow"><button class="btn red" onclick="window.print()">🖨️ Cetak / PDF</button></div>
+      <div class="btnrow" style="margin-top:8px"><button class="btn" onclick="exportXLSX()">📊 Excel (.xlsx) — laporan + data mentah</button></div>
       <p class="muted" style="margin-top:8px">File .xlsx berisi 4 sheet (Ringkasan, Pengeluaran, Pemasukan, Kas Mingguan) dengan data saat ini — langsung bisa di-print, semua total pakai rumus Excel.</p>
       <p class="muted" style="margin-top:8px">Tombol Cetak membuka tampilan laporan siap cetak — pilih “Save as PDF” di dialog print untuk menyimpan PDF.</p>
     </div>
@@ -757,26 +756,6 @@ function importJSON(ev){
   };
   r.readAsText(f);
 }
-function csvCell(v){ v = String(v ?? ''); return /[",\n]/.test(v) ? '"' + v.replace(/"/g,'""') + '"' : v; }
-function exportCSV(){
-  const t = totals();
-  const lines = [];
-  lines.push(['LAPORAN KEUANGAN KKN KELOMPOK 36 - TEPUS, SIDOHARJO'].join(','));
-  lines.push(['Tanggal laporan', tglIndo(todayISO())].map(csvCell).join(','));
-  lines.push(['Total Pemasukan', t.masuk].map(csvCell).join(','));
-  lines.push(['Total Pengeluaran', t.keluar].map(csvCell).join(','));
-  lines.push(['Sisa Saldo', t.saldo].map(csvCell).join(','));
-  lines.push([]);
-  lines.push(['POS ANGGARAN','PAGU','TERPAKAI','SISA','%'].map(csvCell).join(','));
-  state.pos.forEach(p => { const d = t.perPos[p.id]; lines.push([p.nama, p.pagu, d.terpakai, d.sisa, Math.round(d.pct) + '%'].map(csvCell).join(',')); });
-  lines.push([]);
-  lines.push(['TANGGAL','JENIS','POS','KETERANGAN','PENANGGUNG JAWAB','NOMINAL'].map(csvCell).join(','));
-  [...state.transaksi].sort((a,b) => a.tanggal.localeCompare(b.tanggal)).forEach(x => {
-    lines.push([x.tanggal, x.jenis === 'masuk' ? 'Masuk' : 'Keluar', x.jenis === 'masuk' ? 'Pemasukan' : posNama(x.pos), x.ket, x.pj || '', x.nominal].map(csvCell).join(','));
-  });
-  download('keuangan-kel36-' + stamp() + '.csv', '\ufeff' + lines.join('\r\n'), 'text/csv;charset=utf-8');
-  toast('⬇️ Laporan CSV diunduh (bisa dibuka di Excel)');
-}
 
 /* ---------- Export Excel (.xlsx) — murni JS, tanpa CDN, jalan offline ---------- */
 const XLSX_BULAN = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
@@ -786,6 +765,7 @@ function xlsxTglIndo(iso){ const p = String(iso).split('-').map(Number); return 
 const _CRC_T = (() => { const t = []; for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
 function _crc32(buf){ let c = 0xFFFFFFFF; for (let i = 0; i < buf.length; i++) c = _CRC_T[(c ^ buf[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
 function _zipStore(files){
+
   const enc = new TextEncoder();
   const parts = [], central = []; let offset = 0;
   for (const f of files){
@@ -1138,6 +1118,65 @@ function buildXLSX(){
     freeze: [5, 1, 'B6'], rows: k
   });
 
+
+  /* --- Data Mentah (isi CSV digabung ke sini) --- */
+  const flat = [...state.transaksi].sort((a, b) => a.tanggal.localeCompare(b.tanggal));
+  let d = _titleRows('DATA MENTAH', 'KKN Kelompok 36  \u2022  Tepus, Sidoharjo',
+    `${periode}  \u2022  Tabel mentah semua transaksi \u2014 sama seperti isi file CSV`, 6);
+  d += `<row r="5" ht="20"><c r="A5" s="5" t="inlineStr"><is><t>Tanggal laporan: ${tglCetak}</t></is></c></row>`;
+  d += `<row r="6" ht="20"><c r="A6" s="5" t="inlineStr"><is><t>Total Pemasukan: Rp ${fmtNum(totIn)}</t></is></c></row>`;
+  d += `<row r="7" ht="20"><c r="A7" s="5" t="inlineStr"><is><t>Total Pengeluaran: Rp ${fmtNum(totOut)}</t></is></c></row>`;
+  d += `<row r="8" ht="20"><c r="A8" s="13" t="inlineStr"><is><t>Sisa Saldo: Rp ${fmtNum(totIn - totOut)}</t></is></c></row>`;
+  d += `<row r="9"/>`;
+  d += `<row r="10" ht="24"><c r="A10" s="30" t="inlineStr"><is><t>POS ANGGARAN</t></is></c></row>`;
+  d += `<row r="11" ht="26">` + ['Pos Anggaran', 'Pagu (Rp)', 'Terpakai (Rp)', 'Sisa (Rp)', '% Terpakai', 'Status'].map((h, i) => _cS(_colL(i + 1) + '11', 4, h)).join('') + `</row>`;
+  state.pos.forEach((p, i) => {
+    const row = 12 + i, alt = i % 2 ? 1 : 0;
+    const terpakai = perPos[p.id] || 0, sisa = (p.pagu || 0) - terpakai, pct = p.pagu ? terpakai / p.pagu : 0;
+    const st = pct >= 1 ? 'Over' : pct >= 0.75 ? 'Hati-hati' : 'Aman';
+    const pctS = pct >= 0.75 ? (pct >= 1 ? 43 : 42) : 41;
+    const stS = st === 'Aman' ? 32 + alt : st === 'Hati-hati' ? 44 + alt : 46 + alt;
+    d += `<row r="${row}" ht="22">` +
+      _cS('A' + row, 13 + alt, p.nama) +
+      _cN('B' + row, 7 + alt, p.pagu || 0) +
+      _cF('C' + row, 7 + alt, `SUMIF(Pengeluaran!$D$6:$D$${outLast},"${p.nama}",Pengeluaran!$F$6:$F$${outLast})`, terpakai) +
+      _cF('D' + row, 7 + alt, `B${row}-C${row}`, sisa) +
+      _cF('E' + row, pctS, `IF(B${row}=0,0,C${row}/B${row})`, pct) +
+      _cS('F' + row, stS, st) + `</row>`;
+  });
+  d += `<row r="17" ht="24">` +
+    _cS('A17', 13, 'TOTAL') +
+    _cF('B17', 27, 'SUM(B12:B16)', totPagu) +
+    _cF('C17', 27, 'SUM(C12:C16)', totOut) +
+    _cF('D17', 27, 'SUM(D12:D16)', totPagu - totOut) +
+    _cF('E17', 40, 'IF(B17=0,0,C17/B17)', totPagu ? totOut / totPagu : 0) +
+    _cS('F17', 28, '\u2014') + `</row>`;
+  d += `<row r="18"/>`;
+  d += `<row r="19" ht="24"><c r="A19" s="30" t="inlineStr"><is><t>DAFTAR TRANSAKSI (SEMUA)</t></is></c></row>`;
+  d += `<row r="20" ht="26">` + ['Tanggal', 'Jenis', 'Pos', 'Keterangan', 'Penanggung Jawab', 'Nominal (Rp)'].map((h, i) => _cS(_colL(i + 1) + '20', 4, h)).join('') + `</row>`;
+  const dmLast = 21 + flat.length - 1;
+  flat.forEach((t, i) => {
+    const row = 21 + i, alt = i % 2 ? 1 : 0;
+    d += `<row r="${row}" ht="19">` +
+      _cN('A' + row, 9 + alt, xlsxSerial(t.tanggal)) +
+      _cS('B' + row, 11 + alt, t.jenis === 'masuk' ? 'Masuk' : 'Keluar') +
+      (t.jenis === 'masuk' ? _cS('C' + row, 11 + alt, 'Pemasukan') : _cS('C' + row, CHIP[t.pos] || 11, posNama(t.pos))) +
+      _cS('D' + row, 5 + alt, t.ket) +
+      _cS('E' + row, 11 + alt, t.pj || '\u2014') +
+      _cN('F' + row, 7 + alt, t.nominal) + `</row>`;
+  });
+  const dmTot = dmLast + 3;
+  d += `<row r="${dmTot}" ht="26">` +
+    `<c r="A${dmTot}" s="28"/>` +
+    _cS('B' + dmTot, 26, 'SALDO AKHIR') +
+    _cF('F' + dmTot, 27, `SUMIF(B21:B${dmLast},"Masuk",F21:F${dmLast})-SUMIF(B21:B${dmLast},"Keluar",F21:F${dmLast})`, totIn - totOut) + `</row>`;
+  const dataMentah = _sheetXml({
+    dim: `A1:F${dmTot}`, orient: 'landscape', fitH: 0,
+    cols: [[1, 1, 15], [2, 2, 12], [3, 3, 16], [4, 4, 54], [5, 5, 15], [6, 6, 17]],
+    merges: ['A1:F1', 'A2:F2', 'A3:F3', 'A5:F5', 'A6:F6', 'A7:F7', 'A8:F8', 'A10:F10', 'A19:F19', `B${dmTot}:E${dmTot}`],
+    freeze: [20, 0, 'A21'], filter: `A20:F${dmLast}`, rows: d
+  });
+
   const enc = new TextEncoder();
   const u = s => enc.encode(s);
   const ct = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>` +
@@ -1145,7 +1184,7 @@ function buildXLSX(){
     `<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>` +
     `<Default Extension="xml" ContentType="application/xml"/>` +
     `<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>` +
-    [1, 2, 3, 4, 5].map(i => `<Override PartName="/xl/worksheets/sheet${i}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('') +
+    [1, 2, 3, 4, 5, 6].map(i => `<Override PartName="/xl/worksheets/sheet${i}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('') +
     `<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>` +
     `</Types>`;
   const rels = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>` +
@@ -1153,14 +1192,14 @@ function buildXLSX(){
     `<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`;
   const wbrels = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>` +
     `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">` +
-    [1, 2, 3, 4, 5].map(i => `<Relationship Id="rId${i}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i}.xml"/>`).join('') +
-    `<Relationship Id="rId6" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`;
+    [1, 2, 3, 4, 5, 6].map(i => `<Relationship Id="rId${i}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i}.xml"/>`).join('') +
+    `<Relationship Id="rId7" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`;
   const wbxml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>` +
     `<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">` +
     `<sheets>` +
     `<sheet name="Ringkasan" sheetId="1" r:id="rId1"/><sheet name="Buku Kas" sheetId="2" r:id="rId2"/>` +
     `<sheet name="Pengeluaran" sheetId="3" r:id="rId3"/><sheet name="Pemasukan" sheetId="4" r:id="rId4"/>` +
-    `<sheet name="Kas Mingguan" sheetId="5" r:id="rId5"/>` +
+    `<sheet name="Kas Mingguan" sheetId="5" r:id="rId5"/><sheet name="Data Mentah" sheetId="6" r:id="rId6"/>` +
     `</sheets><calcPr fullCalcOnLoad="1"/></workbook>`;
   return _zipStore([
     { name: '[Content_Types].xml', data: u(ct) },
@@ -1172,7 +1211,8 @@ function buildXLSX(){
     { name: 'xl/worksheets/sheet2.xml', data: u(bukuKas) },
     { name: 'xl/worksheets/sheet3.xml', data: u(pengeluaran) },
     { name: 'xl/worksheets/sheet4.xml', data: u(pemasukan) },
-    { name: 'xl/worksheets/sheet5.xml', data: u(kas) }
+    { name: 'xl/worksheets/sheet5.xml', data: u(kas) },
+    { name: 'xl/worksheets/sheet6.xml', data: u(dataMentah) }
   ]);
 }
 function exportXLSX(){
@@ -1184,7 +1224,7 @@ function exportXLSX(){
     a.download = 'Laporan_Keuangan_KKN36_' + todayISO() + '.xlsx';
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-    toast('\uD83D\uDCCA Excel diunduh \u2014 format laporan rapi');
+    toast('\uD83D\uDCCA Excel diunduh \u2014 laporan + data mentah');
   }catch(e){ toast('\u274C Gagal membuat Excel: ' + e.message); }
 }
 
