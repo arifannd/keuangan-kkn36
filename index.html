@@ -76,6 +76,20 @@ html.dark .big.saldo{background:linear-gradient(135deg,#2563eb,#1d4ed8)}
 .badge.r{background:var(--red-soft);color:var(--red)}
 .rekon{background:var(--card2);border:1px dashed var(--line);border-radius:12px;padding:10px 12px;
   font-size:13px;margin-top:12px;line-height:1.6}
+.neg{color:var(--red);font-weight:800}
+.alokasi-panel{margin-top:14px;border:1.5px solid var(--green);border-radius:16px;padding:14px;background:var(--card2)}
+.alokasi-panel h3{font-size:16px;margin-bottom:6px}
+.alokasi-table{width:100%;border-collapse:collapse;font-size:12.5px;margin:10px 0}
+.alokasi-table th,.alokasi-table td{border-bottom:1px solid var(--line);padding:7px 4px;text-align:right;vertical-align:top}
+.alokasi-table th:first-child,.alokasi-table td:first-child{text-align:left;font-weight:700}
+.alokasi-table th{color:var(--muted);font-size:11.5px}
+.alokasi-sum{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.alokasi-sum .box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px 11px}
+.alokasi-sum .lbl{font-size:11.5px;color:var(--muted);font-weight:700}
+.alokasi-sum .val{font-size:16px;font-weight:800;margin-top:1px;word-break:break-word}
+.alokasi-preview{background:var(--card);border:1px dashed var(--line);border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.65;margin-top:4px}
+.alokasi-error{display:none;background:var(--red-soft);color:var(--red);border-radius:12px;padding:10px 12px;font-size:13px;font-weight:700;margin-top:10px;line-height:1.55}
+.alokasi-error.show{display:block}
 /* ---------- Tombol ---------- */
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:14px;
   font-weight:700;font-size:15px;min-height:50px;padding:12px 18px;color:#fff;background:var(--green)}
@@ -191,9 +205,43 @@ table.kas th.nama{background:var(--card2)}
 
     <div class="card">
       <h2>📊 Pos Anggaran</h2>
-      <p class="muted" style="margin-bottom:6px">Pos anggaran = amplop dana. Uang kelompok dibagi ke 5 amplop, tiap amplop ada batasnya (pagu) — tiap belanja diambil dari satu amplop, jadi kelihatan mana yang masih tebal dan mana yang hampir habis. Dana tambahan (kas mingguan, donasi, dll) bisa dialokasikan ke pos tertentu saat mencatat pemasukan — amplop pos itu bertambah sebesar dana tambahannya.</p>
+      <p class="muted" style="margin-bottom:6px">Pos anggaran = amplop dana. Uang kelompok dibagi ke 5 amplop dengan alokasi masing-masing — tiap belanja diambil dari satu amplop, jadi kelihatan mana yang masih tebal dan mana yang hampir habis. Pemasukan dicatat sebagai uang masuk ke kas umum; pembagiannya ke pos diatur lewat menu Alokasi.</p>
       <div id="posList"></div>
       <div class="rekon" id="rekonBox"></div>
+      <button class="btn block" style="margin-top:12px" onclick="openAlokasi()">🔀 Atur Alokasi</button>
+      <div class="alokasi-panel" id="alokasiPanel" style="display:none">
+        <h3>🔀 Alokasi Pos Anggaran</h3>
+        <p class="muted">Pindah alokasi hanya memindahkan jatah antar pos. Saldo kas tidak bertambah dan tidak berkurang. Uang masuk baru tetap dicatat di Pemasukan, lalu dialokasikan dari Belum Dialokasikan ke pos tujuan.</p>
+        <div class="alokasi-sum">
+          <div class="box"><div class="lbl">Total dana masuk</div><div class="val" id="alokTotalMasuk">Rp 0</div></div>
+          <div class="box"><div class="lbl">Total alokasi</div><div class="val" id="alokTotal">Rp 0</div></div>
+          <div class="box"><div class="lbl">Belum dialokasikan</div><div class="val" id="alokBelum">Rp 0</div></div>
+          <div class="box"><div class="lbl">Saldo kas</div><div class="val" id="alokSaldo">Rp 0</div></div>
+        </div>
+        <table class="alokasi-table">
+          <thead><tr><th>Pos</th><th>Alokasi</th><th>Terpakai</th><th>Sisa</th></tr></thead>
+          <tbody id="alokasiTableBody"></tbody>
+        </table>
+        <div class="field">
+          <label for="alokDari">Dari</label>
+          <select id="alokDari" onchange="updateAlokasiPreview()"></select>
+        </div>
+        <div class="field">
+          <label for="alokKe">Ke</label>
+          <select id="alokKe" onchange="updateAlokasiPreview()"></select>
+        </div>
+        <div class="field">
+          <label for="alokNominal">Nominal</label>
+          <div class="nominal-wrap"><span class="rp">Rp</span><input type="text" inputmode="numeric" id="alokNominal" placeholder="100.000" autocomplete="off" oninput="formatAlokasiNominal(this)"></div>
+          <div class="hint" id="alokMaks"></div>
+        </div>
+        <div class="alokasi-preview" id="alokPreview"></div>
+        <div class="alokasi-error" id="alokError"></div>
+        <div class="btnrow">
+          <button class="btn ghost" onclick="closeAlokasi()">Batal</button>
+          <button class="btn" onclick="pindahAlokasi()">Pindahkan Alokasi</button>
+        </div>
+      </div>
     </div>
 
     <div class="btnrow">
@@ -249,7 +297,7 @@ table.kas th.nama{background:var(--card2)}
     </div>
     <div class="card">
       <h3>ℹ️ Cara kerja auto-sync</h3>
-      <p class="muted" style="margin-top:6px">Setiap pengeluaran yang disimpan langsung memotong <b>saldo utama</b> dan <b>saldo pos anggaran</b> terkait secara bersamaan — tidak ada lagi selisih catatan antar-sheet. Pemasukan menambah saldo utama; dana tambahan bisa dialokasikan ke satu pos supaya amplop pos itu bertambah, atau dibiarkan di Kas Umum.</p>
+      <p class="muted" style="margin-top:6px">Setiap pengeluaran yang disimpan langsung memotong <b>saldo utama</b> dan <b>saldo pos anggaran</b> terkait secara bersamaan — tidak ada lagi selisih catatan antar-sheet. Pemasukan menambah saldo utama dan masuk ke kas umum dulu; pembagiannya ke pos diatur lewat menu Atur Alokasi di Dashboard, bukan saat mencatat pemasukan.</p>
     </div>
   </section>
 
@@ -262,13 +310,7 @@ table.kas th.nama{background:var(--card2)}
         <label for="fIuran">Iuran per minggu (Rp)</label>
         <div class="nominal-wrap"><span class="rp">Rp</span><input type="text" inputmode="numeric" id="fIuran" autocomplete="off"></div>
       </div>
-      <div class="field" style="margin-top:12px">
-        <label for="kasPos">Alokasikan Kas yang Dicentang ke Pos</label>
-        <select id="kasPos">
-          <option value="">Kas Umum — belum dialokasikan</option>
-        </select>
-        <div class="hint">Berlaku untuk centang berikutnya. Kas yang sudah tercatat bisa diubah alokasinya lewat Edit di Riwayat.</div>
-      </div>
+</div>
       <div class="kas-scroll"><table class="kas" id="kasTable"></table></div>
       <div class="kas-total" id="kasSummary" style="margin-top:12px"></div>
     </div>
@@ -341,7 +383,7 @@ table.kas th.nama{background:var(--card2)}
     <div class="card">
       <h2>⚙️ Data Awal</h2>
       <div class="btnrow"><button class="btn ghost" onclick="resetSeed()">↺ Reset ke Data Awal</button><button class="btn red" onclick="clearAll()">🗑️ Hapus Semua Data</button></div>
-      <p class="muted" style="margin-top:8px">Reset mengembalikan pagu, anggota, dan transaksi awal seperti pertama kali dibuka. Hapus Semua mengosongkan seluruh data (mulai dari nol).</p>
+      <p class="muted" style="margin-top:8px">Reset mengembalikan alokasi, anggota, dan transaksi awal seperti pertama kali dibuka. Hapus Semua mengosongkan seluruh data (mulai dari nol).</p>
       <p class="muted" style="margin-top:8px">📥 Data awal diimpor dari <b>RAB_KEL_36_TEPUS_SIDOHARJO.xlsx</b> (per 7 Des 2026) dan sudah dihitung ulang: 80 pengeluaran + 3 pemasukan. Reset mengembalikan data RAB ini.</p>
     </div>
     <div class="card">
@@ -480,14 +522,31 @@ function load(){
     if(!raw) { const s = seed(); localStorage.setItem(LS_KEY, JSON.stringify(s)); return s; }
     const s = JSON.parse(raw);
     if(!s.pos || !s.transaksi || !s.anggota || s.v !== 2) return seed();
+    if(migrateAlokasi(s)) localStorage.setItem(LS_KEY, JSON.stringify(s));
     return s;
   }catch(e){ return seed(); }
+}
+/* Migrasi sekali jalan dari fitur lama "alokasi lewat pemasukan":
+   pemasukan yang sempat ber-pos dilipat ke alokasi pos itu, lalu pos
+   transaksinya dikosongkan. Idempoten: muat berikutnya pos sudah kosong. */
+function migrateAlokasi(s){
+  if(!s || !Array.isArray(s.pos) || !Array.isArray(s.transaksi)) return false;
+  let changed = false;
+  s.transaksi.forEach(t => {
+    if(t.jenis !== 'masuk' || t.id === 't-awal' || !t.pos) return;
+    const p = s.pos.find(x => x.id === t.pos);
+    if(!p) return;
+    p.pagu = (p.pagu || 0) + (t.nominal || 0);
+    t.pos = '';
+    changed = true;
+  });
+  return changed;
 }
 function save(){ localStorage.setItem(LS_KEY, JSON.stringify(state)); try{ ghSchedulePush(); }catch(e){} }
 
 /* ================= HELPERS ================= */
 const $ = s => document.querySelector(s);
-const fmt = n => 'Rp ' + Math.round(n || 0).toLocaleString('id-ID');
+const fmt = n => { const v = Math.round(n || 0); return (v < 0 ? '-Rp ' : 'Rp ') + Math.abs(v).toLocaleString('id-ID'); };
 const fmtNum = n => Math.round(n || 0).toLocaleString('id-ID');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function todayISO(){ const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset()*60000).toISOString().slice(0,10); }
@@ -498,8 +557,8 @@ let toastTimer;
 function toast(msg){ const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(()=>t.classList.remove('show'), 2600); }
 function posNama(id){ const p = state.pos.find(x => x.id === id); return p ? p.nama : (id === '' ? 'Kas Umum' : id); }
 function posLabelTx(t){
-  if(t.id === 't-awal') return 'Dana Awal (terbagi ke pagu)';
-  if(t.jenis === 'masuk') return t.pos ? posNama(t.pos) : 'Kas Umum';
+  if(t.id === 't-awal') return 'Dana Awal';
+  if(t.jenis === 'masuk') return 'Kas Umum';
   return posNama(t.pos);
 }
 
@@ -510,20 +569,16 @@ function totals(){
   const awalKeluar = state.pos.reduce((a,p) => a + (p.awal || 0), 0);
   const keluar = awalKeluar + keluarTx;
   const perPos = {};
-  let totalTambahan = 0;
   state.pos.forEach(p => {
     const tx = state.transaksi.filter(t => t.jenis === 'keluar' && t.pos === p.id).reduce((a,t) => a + t.nominal, 0);
     const terpakai = (p.awal || 0) + tx;
-    const tambahan = state.transaksi.filter(t => t.jenis === 'masuk' && t.pos === p.id).reduce((a,t) => a + t.nominal, 0);
-    const totalAlokasi = (p.pagu || 0) + tambahan;
-    totalTambahan += tambahan;
-    perPos[p.id] = { terpakai, tambahan, totalAlokasi, sisa: totalAlokasi - terpakai,
-      pct: totalAlokasi > 0 ? (terpakai / totalAlokasi * 100) : 0 };
+    const alokasi = p.pagu || 0;
+    perPos[p.id] = { alokasi, terpakai, sisa: alokasi - terpakai,
+      pct: alokasi > 0 ? (terpakai / alokasi * 100) : (terpakai > 0 ? 100 : 0) };
   });
-  const totalPagu = state.pos.reduce((a,p) => a + (p.pagu || 0), 0);
-  // Dana awal sudah terbagi jadi pagu; sisanya yang belum dialokasikan ke pos mana pun.
-  const belumDialokasikan = masuk - totalPagu - totalTambahan;
-  return { masuk, keluar, saldo: masuk - keluar, perPos, totalPagu, totalTambahan, belumDialokasikan };
+  const totalAlokasi = state.pos.reduce((a,p) => a + (p.pagu || 0), 0);
+  const belumDialokasikan = masuk - totalAlokasi;
+  return { masuk, keluar, saldo: masuk - keluar, perPos, totalAlokasi, belumDialokasikan };
 }
 function kasTotal(){
   return state.transaksi.filter(t => t.sumber === 'kas').reduce((a,t) => a + t.nominal, 0);
@@ -547,8 +602,7 @@ function renderDashboard(){
     return `<div class="pos-row">
       <div class="pos-top"><b>${esc(p.nama)}</b><span class="pct">${d.pct.toFixed(0)}% ${badge}</span></div>
       <div class="bar"><i class="${cls}" style="width:${Math.min(d.pct,100)}%"></i></div>
-      <div class="pos-sub"><span>Terpakai ${fmt(d.terpakai)}</span><span>Sisa ${fmt(d.sisa)}</span></div>
-      <div class="pos-sub"><span>Pagu awal ${fmt(p.pagu)} + tambahan ${fmt(d.tambahan)} = alokasi ${fmt(d.totalAlokasi)}</span></div>
+      <div class="pos-sub"><span>Terpakai ${fmt(d.terpakai)}</span><span>Sisa ${fmt(d.sisa)} / Alokasi ${fmt(d.alokasi)}</span></div>
     </div>`;
   }).join('');
   $('#rekonBox').innerHTML = `🧮 <b>Rekonsiliasi:</b> sisa semua pos <b>${fmt(totalSisaPos)}</b> + dana belum dialokasikan (Kas Umum) <b>${fmt(t.belumDialokasikan)}</b> = saldo <b>${fmt(t.saldo)}</b>.`;
@@ -557,42 +611,30 @@ function renderDashboard(){
 /* ================= FORM TRANSAKSI ================= */
 let formJenis = 'keluar';
 let editingId = null;
-let editingAwal = false; // edit dana awal t-awal: alokasi dikunci (sudah jadi pagu)
+let editingAwal = false; // edit dana awal: jenis dikunci pemasukan
 let editingKas = false;  // edit transaksi kas: jenis dikunci pemasukan agar grid kas tidak desinkron
 
-function setPosOptions(j, selected){
-  const opts = state.pos.map(p => `<option value="${p.id}">${esc(p.nama)}</option>`).join('');
-  $('#fPos').innerHTML = (j === 'masuk' ? '<option value="">Kas Umum — belum dialokasikan</option>' : '') + opts;
-  const valid = selected === '' ? j === 'masuk' : state.pos.some(p => p.id === selected);
-  $('#fPos').value = valid ? selected : (j === 'masuk' ? '' : (state.pos[0] ? state.pos[0].id : ''));
-}
-function setJenis(j, selectedPos){
+function setJenis(j){
   if(editingKas || editingAwal) j = 'masuk';
-  const prev = selectedPos !== undefined ? selectedPos : (j !== formJenis && j === 'masuk' ? '' : $('#fPos').value);
   formJenis = j;
   document.querySelectorAll('#jenisSeg button').forEach(b => {
     b.classList.toggle('on', b.dataset.jenis === j);
     b.disabled = editingKas || editingAwal;
   });
-  $('#posField').style.display = '';
-  setPosOptions(j, prev);
-  $('#fPos').disabled = editingAwal;
-  $('#fPosLabel').textContent = j === 'masuk' ? 'Alokasikan Dana Tambahan ke Pos' : 'Pos Anggaran';
-  $('#posHint').textContent = editingAwal
-    ? 'Dana awal sudah terbagi menjadi pagu tiap pos, jadi tidak dialokasikan ulang.'
-    : (j === 'masuk'
-      ? 'Dana awal sudah terbagi jadi pagu tiap pos. Pilihan ini untuk dana tambahan di luar dana awal (kas mingguan, donasi, sisa kegiatan, dll). Pilih Kas Umum bila belum mau dialokasikan.'
-      : 'Pengeluaran ini memotong saldo utama dan sisa pos ini.');
+  // Pos hanya untuk pengeluaran. Pemasukan selalu masuk kas umum;
+  // pembagian ke pos diatur lewat menu Atur Alokasi.
+  $('#posField').style.display = j === 'keluar' ? '' : 'none';
+  $('#fPosLabel').textContent = 'Pos Anggaran';
+  $('#posHint').textContent = 'Pengeluaran ini memotong saldo utama dan sisa pos ini.';
 }
 document.querySelectorAll('#jenisSeg button').forEach(b => b.addEventListener('click', () => setJenis(b.dataset.jenis)));
 
 function fillPosSelects(){
   const opts = state.pos.map(p => `<option value="${p.id}">${esc(p.nama)}</option>`).join('');
-  setPosOptions(formJenis, $('#fPos').value);
+  const cur = $('#fPos').value;
+  $('#fPos').innerHTML = opts;
+  $('#fPos').value = state.pos.some(p => p.id === cur) ? cur : (state.pos[0] ? state.pos[0].id : '');
   $('#qPos').innerHTML = '<option value="">Semua pos</option>' + opts;
-  const kasSel = $('#kasPos').value;
-  $('#kasPos').innerHTML = '<option value="">Kas Umum — belum dialokasikan</option>' + opts;
-  $('#kasPos').value = state.pos.some(p => p.id === kasSel) ? kasSel : '';
 }
 $('#fNominal').addEventListener('input', e => {
   const d = e.target.value.replace(/\D/g,'');
@@ -631,20 +673,126 @@ function saveTx(){
   const tanggal = $('#fTanggal').value || todayISO();
   const ket = $('#fKet').value.trim() || (formJenis === 'keluar' ? 'Pengeluaran umum' : 'Pemasukan');
   const pj = $('#fPj').value.trim();
-  const pos = editingAwal ? '' : $('#fPos').value;
+  const pos = formJenis === 'keluar' ? $('#fPos').value : '';
   if(nominal <= 0){ toast('Isi nominal dulu (harus lebih dari 0)'); $('#fNominal').focus(); return; }
   if(formJenis === 'keluar' && !pos){ toast('Pilih pos anggaran dulu'); return; }
   if(editingId){
     const tx = state.transaksi.find(t => t.id === editingId);
     if(tx){ Object.assign(tx, { tanggal, jenis: formJenis, pos, nominal, ket, pj }); }
-    toast(formJenis === 'masuk' && !editingAwal
-      ? '✅ Transaksi diubah — alokasi: ' + (pos ? posNama(pos) : 'Kas Umum')
-      : '✅ Transaksi diubah');
+    toast('✅ Transaksi diubah');
   }else{
     state.transaksi.push({ id: uid(), tanggal, jenis: formJenis, pos, nominal, ket, pj, sumber:'manual' });
-    toast(formJenis === 'keluar' ? '✅ Pengeluaran tersimpan & saldo terpotong' : '✅ Pemasukan tersimpan — alokasi: ' + (pos ? posNama(pos) : 'Kas Umum'));
+    toast(formJenis === 'keluar' ? '✅ Pengeluaran tersimpan & saldo terpotong' : '✅ Pemasukan tersimpan ke kas umum');
   }
   save(); resetForm(); renderAll(); switchTab('riwayat');
+}
+
+
+/* ================= ALOKASI POS ANGGARAN (pindah jatah) =================
+   Alokasi adalah pembagian jatah dana ke tiap pos (field internal
+   pos[].pagu). Pindah alokasi hanya menggeser jatah sumber -> tujuan:
+   total alokasi (antar pos), saldo kas, dan total pemasukan tetap,
+   dan tidak membuat transaksi. Pseudo-pos '' = Belum Dialokasikan
+   (Kas Umum), nilainya turunan totalPemasukan - totalAlokasi. */
+function alokasiNama(id){ return id === '' ? 'Belum Dialokasikan (Kas Umum)' : posNama(id); }
+function alokasiNilai(id, t){
+  t = t || totals();
+  return id === '' ? t.belumDialokasikan : (t.perPos[id] ? t.perPos[id].alokasi : 0);
+}
+function alokasiMaksPindah(id, t){
+  t = t || totals();
+  if(id === '') return Math.max(0, t.belumDialokasikan);
+  return t.perPos[id] ? Math.max(0, t.perPos[id].sisa) : 0;
+}
+function openAlokasi(){
+  const panel = $('#alokasiPanel');
+  const wasOpen = panel.style.display !== 'none';
+  panel.style.display = '';
+  renderAlokasiPanel();
+  if(!wasOpen) panel.scrollIntoView({ behavior:'smooth', block:'start' });
+}
+function closeAlokasi(){
+  $('#alokasiPanel').style.display = 'none';
+  $('#alokError').className = 'alokasi-error';
+  $('#alokError').textContent = '';
+}
+function renderAlokasiPanel(){
+  const t = totals();
+  $('#alokTotalMasuk').textContent = fmt(t.masuk);
+  $('#alokTotal').textContent = fmt(t.totalAlokasi);
+  const belumEl = $('#alokBelum');
+  belumEl.textContent = fmt(t.belumDialokasikan);
+  belumEl.className = 'val' + (t.belumDialokasikan < 0 ? ' neg' : '');
+  $('#alokSaldo').textContent = fmt(t.saldo);
+  $('#alokasiTableBody').innerHTML = state.pos.map(p => {
+    const d = t.perPos[p.id];
+    return `<tr><td>${esc(p.nama)}</td><td>${fmtNum(d.alokasi)}</td><td>${fmtNum(d.terpakai)}</td><td class="${d.sisa < 0 ? 'neg' : ''}">${fmtNum(d.sisa)}</td></tr>`;
+  }).join('') + `<tr><td>Belum Dialokasikan (Kas Umum)</td><td class="${t.belumDialokasikan < 0 ? 'neg' : ''}">${fmtNum(t.belumDialokasikan)}</td><td>—</td><td class="${t.belumDialokasikan < 0 ? 'neg' : ''}">${fmtNum(t.belumDialokasikan)}</td></tr>`;
+  const opts = '<option value="">Belum Dialokasikan (Kas Umum)</option>' +
+    state.pos.map(p => `<option value="${p.id}">${esc(p.nama)}</option>`).join('');
+  const dari = $('#alokDari'), ke = $('#alokKe');
+  const dariVal = dari.dataset.init ? dari.value : '';
+  const keVal = ke.dataset.init ? ke.value : (state.pos[0] ? state.pos[0].id : '');
+  dari.innerHTML = opts; ke.innerHTML = opts;
+  dari.value = (dariVal === '' || state.pos.some(p => p.id === dariVal)) ? dariVal : '';
+  ke.value = state.pos.some(p => p.id === keVal) ? keVal : (state.pos[0] ? state.pos[0].id : '');
+  dari.dataset.init = '1'; ke.dataset.init = '1';
+  updateAlokasiPreview();
+}
+function parseAlokasiNominal(str){
+  const raw = String(str || '').trim();
+  if(!raw) return null;
+  const neg = raw.startsWith('-');
+  const d = raw.replace(/\D/g, '');
+  if(!d) return null;
+  const v = parseInt(d, 10);
+  return neg ? -v : v;
+}
+function formatAlokasiNominal(el){
+  const v = parseAlokasiNominal(el.value);
+  if(v === null){ if(!el.value.trim()) el.value = ''; updateAlokasiPreview(); return; }
+  el.value = (v < 0 ? '-' : '') + fmtNum(Math.abs(v));
+  updateAlokasiPreview();
+}
+function alokasiError(msg){
+  const e = $('#alokError');
+  e.textContent = msg;
+  e.className = 'alokasi-error' + (msg ? ' show' : '');
+}
+function updateAlokasiPreview(){
+  const t = totals();
+  const dari = $('#alokDari').value, ke = $('#alokKe').value;
+  const nominal = parseAlokasiNominal($('#alokNominal').value);
+  const maks = alokasiMaksPindah(dari, t);
+  $('#alokMaks').innerHTML = dari === ''
+    ? `Maksimal bisa dipindah: <b>${fmt(maks)}</b> (dana belum dialokasikan saat ini).`
+    : `Maksimal bisa dipindah: <b>${fmt(maks)}</b> (sisa pos ${esc(posNama(dari))} yang belum terpakai).`;
+  const n = nominal && nominal > 0 ? nominal : 0;
+  $('#alokPreview').innerHTML =
+    `Pratinjau: <b>${esc(alokasiNama(dari))}</b> alokasi ${fmt(alokasiNilai(dari, t))} &rarr; <b>${fmt(alokasiNilai(dari, t) - n)}</b><br>` +
+    `<b>${esc(alokasiNama(ke))}</b> alokasi ${fmt(alokasiNilai(ke, t))} &rarr; <b>${fmt(alokasiNilai(ke, t) + n)}</b><br>` +
+    `Saldo kas tetap <b>${fmt(t.saldo)}</b> &middot; total pemasukan tetap <b>${fmt(t.masuk)}</b>.`;
+}
+function pindahAlokasi(){
+  const t = totals();
+  const dari = $('#alokDari').value, ke = $('#alokKe').value;
+  const nominal = parseAlokasiNominal($('#alokNominal').value);
+  const gagal = msg => { alokasiError(msg); toast('⚠️ ' + msg); };
+  if(dari === ke) return gagal('Pos sumber dan tujuan sama — pilih pos tujuan yang berbeda.');
+  if(nominal === null || nominal <= 0) return gagal('Isi nominal pindah alokasi dulu (harus lebih dari Rp 0).');
+  const maks = alokasiMaksPindah(dari, t);
+  if(nominal > maks){
+    return gagal(dari === ''
+      ? `Nominal melebihi dana belum dialokasikan. Maksimal bisa dipindah ${fmt(maks)}.`
+      : `Nominal melebihi sisa pos ${posNama(dari)}. Maksimal bisa dipindah ${fmt(maks)} (alokasi tidak boleh turun di bawah yang sudah terpakai).`);
+  }
+  alokasiError('');
+  if(dari !== ''){ const p = state.pos.find(x => x.id === dari); if(p) p.pagu = (p.pagu || 0) - nominal; }
+  if(ke !== ''){ const p = state.pos.find(x => x.id === ke); if(p) p.pagu = (p.pagu || 0) + nominal; }
+  save(); renderAll(); renderAlokasiPanel();
+  $('#alokNominal').value = '';
+  updateAlokasiPreview();
+  toast(`✅ Alokasi ${fmt(nominal)} dipindah dari ${alokasiNama(dari)} ke ${alokasiNama(ke)}. Saldo kas tetap ${fmt(totals().saldo)}`);
 }
 
 /* ================= KAS MINGGUAN ================= */
@@ -684,10 +832,9 @@ function toggleKas(anggotaId, minggu){
     toast(`Kas ${a.nama} Minggu ${minggu} dibatalkan`);
   }else{
     state.kas[anggotaId][String(minggu)] = true;
-    const kasPos = $('#kasPos') ? $('#kasPos').value : '';
-    state.transaksi.push({ id: uid(), tanggal: todayISO(), jenis:'masuk', pos: kasPos, nominal: state.iuran,
+    state.transaksi.push({ id: uid(), tanggal: todayISO(), jenis:'masuk', pos: '', nominal: state.iuran,
       ket: `Kas Mingguan - ${a.nama} (Minggu ${minggu})`, pj: a.nama, sumber:'kas', kasAnggota: anggotaId, kasMinggu: minggu });
-    toast(`✅ Kas ${a.nama} Minggu ${minggu} lunas (${fmt(state.iuran)}) — alokasi: ${kasPos ? posNama(kasPos) : 'Kas Umum'}`);
+    toast(`✅ Kas ${a.nama} Minggu ${minggu} lunas (${fmt(state.iuran)})`);
   }
   save(); renderAll();
 }
@@ -723,7 +870,7 @@ function filteredTx(){
   const q = ($('#qSearch').value || '').toLowerCase().trim();
   const j = $('#qJenis').value, p = $('#qPos').value, tgl = $('#qTanggal').value;
   return state.transaksi
-    .filter(t => (!j || t.jenis === j) && (!p || t.pos === p) && (!tgl || t.tanggal === tgl))
+    .filter(t => (!j || t.jenis === j) && (!p || (t.jenis === 'keluar' && t.pos === p)) && (!tgl || t.tanggal === tgl))
     .filter(t => !q || (t.ket + ' ' + (t.pj||'') + ' ' + posLabelTx(t)).toLowerCase().includes(q))
     .sort((a,b) => (b.tanggal + (b.id||'')).localeCompare(a.tanggal + (a.id||'')));
 }
@@ -739,7 +886,7 @@ function renderRiwayat(){
       <div class="ic ${t.jenis}">${t.jenis === 'masuk' ? '⬆️' : '⬇️'}</div>
       <div class="body">
         <div class="ket">${esc(t.ket)}</div>
-        <div class="meta">${tglIndo(t.tanggal)} &middot; ${t.jenis === 'masuk' ? 'Pemasukan &middot; Alokasi: ' + esc(posLabelTx(t)) : esc(posLabelTx(t))}${t.pj ? ' &middot; ' + esc(t.pj) : ''}${isKas ? ' &middot; 📅 Kas' : ''}</div>
+        <div class="meta">${tglIndo(t.tanggal)} &middot; ${t.jenis === 'masuk' ? 'Pemasukan &middot; ' + esc(posLabelTx(t)) : esc(posLabelTx(t))}${t.pj ? ' &middot; ' + esc(t.pj) : ''}${isKas ? ' &middot; 📅 Kas' : ''}</div>
         <div class="acts">
           <button class="mini" onclick="editTx('${t.id}')">✏️ Edit</button>
           <button class="mini danger" onclick="delTx('${t.id}')">🗑️ Hapus</button>
@@ -756,7 +903,8 @@ function editTx(id){
   editingId = id;
   editingAwal = t.id === 't-awal';
   editingKas = t.sumber === 'kas';
-  setJenis(t.jenis, t.pos || '');
+  setJenis(t.jenis);
+  if(t.jenis === 'keluar' && state.pos.some(p => p.id === t.pos)) $('#fPos').value = t.pos;
   $('#fTanggal').value = t.tanggal;
   $('#fNominal').value = fmtNum(t.nominal);
   $('#fKet').value = t.ket;
@@ -797,6 +945,7 @@ function importJSON(ev){
       const s = JSON.parse(r.result);
       if(!s.pos || !Array.isArray(s.transaksi) || !Array.isArray(s.anggota)) throw new Error('format');
       if(!confirm('Restore akan MENGGANTI semua data saat ini. Lanjutkan?')) return;
+      migrateAlokasi(s);
       state = s; save(); fillPosSelects(); renderAll();
       toast('✅ Data berhasil di-restore');
     }catch(e){ toast('❌ File tidak valid — restore dibatalkan'); }
@@ -986,14 +1135,13 @@ function buildXLSX(){
   const tglCetak = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
   const info = `${periode}  \u2022  Dicetak ${tglCetak} dari aplikasi Keuangan KKN 36`;
   const perPos = {}; state.pos.forEach(p => perPos[p.id] = keluar.filter(t => t.pos === p.id).reduce((a, t) => a + t.nominal, 0));
-  const perPosTambahan = {}; state.pos.forEach(p => perPosTambahan[p.id] = masuk.filter(t => t.pos === p.id).reduce((a, t) => a + t.nominal, 0));
   const CHIP = { konsumsi: 21, proker: 22, posko: 23, bensin: 24, lain: 25 };
   const outLast = 6 + keluar.length - 1, inLast = 6 + masuk.length - 1, bkLast = 6 + semua.length - 1;
 
   /* --- Ringkasan --- */
-  let r = _titleRows('LAPORAN KEUANGAN', 'KKN-T Kelompok 36  \u2022  Kalurahan Sidoharjo, Kapanewon Tepus, Kabupaten Gunungkidul', info, 8);
+  let r = _titleRows('LAPORAN KEUANGAN', 'KKN-T Kelompok 36  \u2022  Kalurahan Sidoharjo, Kapanewon Tepus, Kabupaten Gunungkidul', info, 6);
   const kpi = [
-    { lab: 'TOTAL PEMASUKAN', f: `='Pemasukan'!F${inLast + 3}`, v: totIn, ls: 15, vs: 16 },
+    { lab: 'TOTAL PEMASUKAN', f: `='Pemasukan'!E${inLast + 3}`, v: totIn, ls: 15, vs: 16 },
     { lab: 'TOTAL PENGELUARAN', f: `='Pengeluaran'!F${outLast + 3}`, v: totOut, ls: 17, vs: 18 },
     { lab: 'SISA SALDO', f: '=A6-C6', v: totIn - totOut, ls: 19, vs: 20 }
   ];
@@ -1001,41 +1149,36 @@ function buildXLSX(){
   r += `<row r="6" ht="32">` + kpi.map((k, i) => _cF(_colL(1 + i * 2) + '6', k.vs, k.f, k.v)).join('') + `</row>`;
   r += `<row r="7" ht="22"><c r="A7" s="48" t="inlineStr"><is><t>${state.transaksi.length} transaksi tercatat  \u2022  ${state.anggota.length} anggota  \u2022  Iuran Rp ${fmtNum(state.iuran)}/minggu</t></is></c></row>`;
   r += `<row r="8"/>`;
-  r += `<row r="9" ht="24"><c r="A9" s="30" t="inlineStr"><is><t>POS ANGGARAN  \u2014  uang dibagi ke 5 amplop, tiap amplop ada batasnya (pagu)</t></is></c></row>`;
-  r += `<row r="10" ht="26">` + ['Pos Anggaran', 'Pagu Awal (Rp)', 'Dana Tambahan (Rp)', 'Total Alokasi (Rp)', 'Terpakai (Rp)', 'Sisa (Rp)', '% Terpakai', 'Status'].map((h, i) => _cS(_colL(i + 1) + '10', 4, h)).join('') + `</row>`;
+  r += `<row r="9" ht="24"><c r="A9" s="30" t="inlineStr"><is><t>POS ANGGARAN  \u2014  alokasi tiap pos, yang sudah terpakai, dan sisanya</t></is></c></row>`;
+  r += `<row r="10" ht="26">` + ['Pos Anggaran', 'Alokasi (Rp)', 'Terpakai (Rp)', 'Sisa (Rp)', '% Terpakai', 'Status'].map((h, i) => _cS(_colL(i + 1) + '10', 4, h)).join('') + `</row>`;
   state.pos.forEach((p, i) => {
     const row = 11 + i, alt = i % 2 ? 1 : 0;
-    const terpakai = perPos[p.id] || 0, tambahan = perPosTambahan[p.id] || 0;
-    const totalAlokasi = (p.pagu || 0) + tambahan, sisa = totalAlokasi - terpakai;
-    const pct = totalAlokasi ? terpakai / totalAlokasi : 0;
+    const terpakai = perPos[p.id] || 0;
+    const alokasi = p.pagu || 0, sisa = alokasi - terpakai;
+    const pct = alokasi ? terpakai / alokasi : 0;
     const st = pct >= 1 ? 'Over' : pct >= 0.75 ? 'Hati-hati' : 'Aman';
     const pctS = pct >= 0.75 ? (pct >= 1 ? 43 : 42) : 41;
     const stS = st === 'Aman' ? 32 + alt : st === 'Hati-hati' ? 44 + alt : 46 + alt;
     r += `<row r="${row}" ht="22">` +
       _cS('A' + row, 13 + alt, p.nama) +
-      _cN('B' + row, 7 + alt, p.pagu || 0) +
-      _cF('C' + row, 7 + alt, `SUMIF(Pemasukan!$D$6:$D$${inLast},"${p.nama}",Pemasukan!$F$6:$F$${inLast})`, tambahan) +
-      _cF('D' + row, 7 + alt, `B${row}+C${row}`, totalAlokasi) +
-      _cF('E' + row, 7 + alt, `SUMIF(Pengeluaran!$D$6:$D$${outLast},"${p.nama}",Pengeluaran!$F$6:$F$${outLast})`, terpakai) +
-      _cF('F' + row, 7 + alt, `D${row}-E${row}`, sisa) +
-      _cF('G' + row, pctS, `IF(D${row}=0,0,E${row}/D${row})`, pct) +
-      _cS('H' + row, stS, st) + `</row>`;
+      _cN('B' + row, 7 + alt, alokasi) +
+      _cF('C' + row, 7 + alt, `SUMIF(Pengeluaran!$D$6:$D$${outLast},"${p.nama}",Pengeluaran!$F$6:$F$${outLast})`, terpakai) +
+      _cF('D' + row, 7 + alt, `B${row}-C${row}`, sisa) +
+      _cF('E' + row, pctS, `IF(B${row}=0,0,C${row}/B${row})`, pct) +
+      _cS('F' + row, stS, st) + `</row>`;
   });
-  const totPagu = state.pos.reduce((a, p) => a + (p.pagu || 0), 0);
-  const totTambahan = state.pos.reduce((a, p) => a + (perPosTambahan[p.id] || 0), 0);
+  const totAlokasi = state.pos.reduce((a, p) => a + (p.pagu || 0), 0);
   r += `<row r="16" ht="24">` +
     _cS('A16', 13, 'TOTAL') +
-    _cF('B16', 27, 'SUM(B11:B15)', totPagu) +
-    _cF('C16', 27, 'SUM(C11:C15)', totTambahan) +
-    _cF('D16', 27, 'SUM(D11:D15)', totPagu + totTambahan) +
-    _cF('E16', 27, 'SUM(E11:E15)', totOut) +
-    _cF('F16', 27, 'SUM(F11:F15)', totPagu + totTambahan - totOut) +
-    _cF('G16', 40, 'IF(D16=0,0,E16/D16)', (totPagu + totTambahan) ? totOut / (totPagu + totTambahan) : 0) +
-    _cS('H16', 28, '\u2014') + `</row>`;
+    _cF('B16', 27, 'SUM(B11:B15)', totAlokasi) +
+    _cF('C16', 27, 'SUM(C11:C15)', totOut) +
+    _cF('D16', 27, 'SUM(D11:D15)', totAlokasi - totOut) +
+    _cF('E16', 40, 'IF(B16=0,0,C16/B16)', totAlokasi ? totOut / totAlokasi : 0) +
+    _cS('F16', 28, '\u2014') + `</row>`;
   r += `<row r="17"/>`;
   r += `<row r="18" ht="24"><c r="A18" s="30" t="inlineStr"><is><t>CATATAN</t></is></c></row>`;
   const notes = [
-    'Pos anggaran = amplop dana. Dana awal dibagi jadi pagu tiap pos; dana tambahan yang dialokasikan ke pos menambah amplop pos itu (kolom Dana Tambahan), yang tidak dialokasikan tinggal di Kas Umum.',
+    'Pos anggaran = amplop dana. Pemasukan masuk ke kas umum dulu, lalu bendahara membagi alokasinya ke tiap pos lewat menu Atur Alokasi; pindah alokasi hanya menggeser jatah antar pos dan tidak mengubah saldo kas. Dana yang belum dibagi tampil sebagai Belum Dialokasikan.',
     'Data awal diimpor dari RAB_KEL_36_TEPUS_SIDOHARJO.xlsx (per 7 Des 2026) dan sudah dihitung ulang; koreksi total Rp 73.500 sudah termasuk di angka ini.',
     'Angka di laporan ini dihitung otomatis dari data transaksi (rumus Excel) \u2014 bukan diketik manual, jadi bisa dicek ulang.',
     'File ini snapshot data saat diekspor \u2014 transaksi baru di aplikasi tidak otomatis masuk ke file ini.'
@@ -1049,9 +1192,9 @@ function buildXLSX(){
   r += `<row r="28"/>`;
   r += `<row r="29"><c r="A29" s="31" t="inlineStr"><is><t>Diekspor ${tglCetak}  \u2022  Aplikasi Keuangan KKN 36</t></is></c></row>`;
   const ringkasan = _sheetXml({
-    dim: 'A1:H29', orient: 'landscape', fitH: 1,
-    cols: [[1, 1, 20], [2, 2, 16], [3, 3, 18], [4, 4, 18], [5, 5, 16], [6, 6, 16], [7, 7, 12], [8, 8, 12]],
-    merges: ['A1:H1', 'A2:H2', 'A3:H3', 'A5:B5', 'A6:B6', 'C5:D5', 'C6:D6', 'E5:F5', 'E6:F6', 'A7:H7', 'A9:H9', 'A18:H18', 'A19:H19', 'A20:H20', 'A21:H21', 'A22:H22', 'A24:H24', 'A25:B25', 'C25:D25', 'E25:F25', 'A27:B27', 'C27:D27', 'E27:F27', 'A29:H29'],
+    dim: 'A1:F29', orient: 'landscape', fitH: 1,
+    cols: [[1, 1, 22], [2, 2, 18], [3, 3, 18], [4, 4, 18], [5, 5, 12], [6, 6, 12]],
+    merges: ['A1:F1', 'A2:F2', 'A3:F3', 'A5:B5', 'A6:B6', 'C5:D5', 'C6:D6', 'E5:F5', 'E6:F6', 'A7:F7', 'A9:F9', 'A18:F18', 'A19:F19', 'A20:F20', 'A21:F21', 'A22:F22', 'A24:F24', 'A25:B25', 'C25:D25', 'E25:F25', 'A27:B27', 'C27:D27', 'E27:F27', 'A29:F29'],
     rows: r
   });
 
@@ -1059,7 +1202,7 @@ function buildXLSX(){
   let b = _titleRows('BUKU KAS', 'KKN Kelompok 36  \u2022  Tepus, Sidoharjo',
     `${periode}  \u2022  ${semua.length} transaksi  \u2022  Hijau = masuk, merah = keluar, saldo dihitung otomatis`, 7);
   let saldo = 0;
-  b += `<row r="5" ht="26">` + ['No', 'Tanggal', 'Keterangan', 'Pos / Alokasi', 'Masuk (Rp)', 'Keluar (Rp)', 'Saldo (Rp)'].map((h, i) => _cS(_colL(i + 1) + '5', 4, h)).join('') + `</row>`;
+  b += `<row r="5" ht="26">` + ['No', 'Tanggal', 'Keterangan', 'Pos', 'Masuk (Rp)', 'Keluar (Rp)', 'Saldo (Rp)'].map((h, i) => _cS(_colL(i + 1) + '5', 4, h)).join('') + `</row>`;
   semua.forEach((t, i) => {
     const row = 6 + i, alt = i % 2 ? 1 : 0;
     const saldoF = row === 6 ? `E${row}-F${row}` : `G${row - 1}+E${row}-F${row}`;
@@ -1068,7 +1211,7 @@ function buildXLSX(){
       _cN('A' + row, 11 + alt, i + 1) +
       _cN('B' + row, 9 + alt, xlsxSerial(t.tanggal)) +
       _cS('C' + row, 5 + alt, t.ket) +
-      _cS('D' + row, t.pos ? (CHIP[t.pos] || 11) : 11 + alt, posLabelTx(t)) +
+      _cS('D' + row, (t.jenis === 'keluar' && t.pos) ? (CHIP[t.pos] || 11) : 11 + alt, posLabelTx(t)) +
       (t.jenis === 'masuk' ? _cN('E' + row, 54 + alt, t.nominal) : _cS('E' + row, 11 + alt, '\u2014')) +
       (t.jenis === 'keluar' ? _cN('F' + row, 56 + alt, t.nominal) : _cS('F' + row, 11 + alt, '\u2014')) +
       _cF('G' + row, 52 + alt, saldoF, saldo) + `</row>`;
@@ -1115,27 +1258,26 @@ function buildXLSX(){
 
   /* --- Pemasukan --- */
   let m = _titleRows('PEMASUKAN', 'KKN Kelompok 36  \u2022  Tepus, Sidoharjo',
-    `${periode}  \u2022  ${masuk.length} transaksi`, 6);
-  m += `<row r="5" ht="26">` + ['No', 'Tanggal', 'Keterangan', 'Alokasi Pos', 'PJ', 'Jumlah (Rp)'].map((h, i) => _cS(_colL(i + 1) + '5', 4, h)).join('') + `</row>`;
+    `${periode}  \u2022  ${masuk.length} transaksi  \u2022  Semua pemasukan masuk ke kas umum; pembagian ke pos diatur di menu Alokasi`, 5);
+  m += `<row r="5" ht="26">` + ['No', 'Tanggal', 'Keterangan', 'PJ', 'Jumlah (Rp)'].map((h, i) => _cS(_colL(i + 1) + '5', 4, h)).join('') + `</row>`;
   masuk.forEach((t, i) => {
     const row = 6 + i, alt = i % 2 ? 1 : 0;
     m += `<row r="${row}" ht="19">` +
       _cN('A' + row, 11 + alt, i + 1) +
       _cN('B' + row, 9 + alt, xlsxSerial(t.tanggal)) +
       _cS('C' + row, 5 + alt, t.ket) +
-      _cS('D' + row, t.pos ? (CHIP[t.pos] || 11) : 11 + alt, posLabelTx(t)) +
-      _cS('E' + row, 11 + alt, t.pj || '\u2014') +
-      _cN('F' + row, 7 + alt, t.nominal) + `</row>`;
+      _cS('D' + row, 11 + alt, t.pj || '\u2014') +
+      _cN('E' + row, 7 + alt, t.nominal) + `</row>`;
   });
   const mTot = inLast + 3;
   m += `<row r="${mTot}" ht="26">` +
     `<c r="A${mTot}" s="28"/>` +
     _cS('B' + mTot, 26, 'TOTAL PEMASUKAN') +
-    _cF('F' + mTot, 27, `SUM(F6:F${inLast})`, totIn) + `</row>`;
+    _cF('E' + mTot, 27, `SUM(E6:E${inLast})`, totIn) + `</row>`;
   const pemasukan = _sheetXml({
-    dim: `A1:F${mTot}`, orient: 'landscape', fitH: 1,
-    cols: [[1, 1, 6], [2, 2, 15], [3, 3, 50], [4, 4, 24], [5, 5, 15], [6, 6, 17]],
-    merges: ['A1:F1', 'A2:F2', 'A3:F3', `B${mTot}:E${mTot}`],
+    dim: `A1:E${mTot}`, orient: 'landscape', fitH: 1,
+    cols: [[1, 1, 6], [2, 2, 15], [3, 3, 54], [4, 4, 15], [5, 5, 17]],
+    merges: ['A1:E1', 'A2:E2', 'A3:E3', `B${mTot}:D${mTot}`],
     freeze: [5, 0, 'A6'], rows: m
   });
 
@@ -1185,34 +1327,30 @@ function buildXLSX(){
   d += `<row r="8" ht="20"><c r="A8" s="13" t="inlineStr"><is><t>Sisa Saldo: Rp ${fmtNum(totIn - totOut)}</t></is></c></row>`;
   d += `<row r="9"/>`;
   d += `<row r="10" ht="24"><c r="A10" s="30" t="inlineStr"><is><t>POS ANGGARAN</t></is></c></row>`;
-  d += `<row r="11" ht="26">` + ['Pos Anggaran', 'Pagu Awal (Rp)', 'Dana Tambahan (Rp)', 'Total Alokasi (Rp)', 'Terpakai (Rp)', 'Sisa (Rp)', '% Terpakai', 'Status'].map((h, i) => _cS(_colL(i + 1) + '11', 4, h)).join('') + `</row>`;
+  d += `<row r="11" ht="26">` + ['Pos Anggaran', 'Alokasi (Rp)', 'Terpakai (Rp)', 'Sisa (Rp)', '% Terpakai', 'Status'].map((h, i) => _cS(_colL(i + 1) + '11', 4, h)).join('') + `</row>`;
   state.pos.forEach((p, i) => {
     const row = 12 + i, alt = i % 2 ? 1 : 0;
-    const terpakai = perPos[p.id] || 0, tambahan = perPosTambahan[p.id] || 0;
-    const totalAlokasi = (p.pagu || 0) + tambahan, sisa = totalAlokasi - terpakai;
-    const pct = totalAlokasi ? terpakai / totalAlokasi : 0;
+    const terpakai = perPos[p.id] || 0;
+    const alokasi = p.pagu || 0, sisa = alokasi - terpakai;
+    const pct = alokasi ? terpakai / alokasi : 0;
     const st = pct >= 1 ? 'Over' : pct >= 0.75 ? 'Hati-hati' : 'Aman';
     const pctS = pct >= 0.75 ? (pct >= 1 ? 43 : 42) : 41;
     const stS = st === 'Aman' ? 32 + alt : st === 'Hati-hati' ? 44 + alt : 46 + alt;
     d += `<row r="${row}" ht="22">` +
       _cS('A' + row, 13 + alt, p.nama) +
-      _cN('B' + row, 7 + alt, p.pagu || 0) +
-      _cF('C' + row, 7 + alt, `SUMIF(Pemasukan!$D$6:$D$${inLast},"${p.nama}",Pemasukan!$F$6:$F$${inLast})`, tambahan) +
-      _cF('D' + row, 7 + alt, `B${row}+C${row}`, totalAlokasi) +
-      _cF('E' + row, 7 + alt, `SUMIF(Pengeluaran!$D$6:$D$${outLast},"${p.nama}",Pengeluaran!$F$6:$F$${outLast})`, terpakai) +
-      _cF('F' + row, 7 + alt, `D${row}-E${row}`, sisa) +
-      _cF('G' + row, pctS, `IF(D${row}=0,0,E${row}/D${row})`, pct) +
-      _cS('H' + row, stS, st) + `</row>`;
+      _cN('B' + row, 7 + alt, alokasi) +
+      _cF('C' + row, 7 + alt, `SUMIF(Pengeluaran!$D$6:$D$${outLast},"${p.nama}",Pengeluaran!$F$6:$F$${outLast})`, terpakai) +
+      _cF('D' + row, 7 + alt, `B${row}-C${row}`, sisa) +
+      _cF('E' + row, pctS, `IF(B${row}=0,0,C${row}/B${row})`, pct) +
+      _cS('F' + row, stS, st) + `</row>`;
   });
   d += `<row r="17" ht="24">` +
     _cS('A17', 13, 'TOTAL') +
-    _cF('B17', 27, 'SUM(B12:B16)', totPagu) +
-    _cF('C17', 27, 'SUM(C12:C16)', totTambahan) +
-    _cF('D17', 27, 'SUM(D12:D16)', totPagu + totTambahan) +
-    _cF('E17', 27, 'SUM(E12:E16)', totOut) +
-    _cF('F17', 27, 'SUM(F12:F16)', totPagu + totTambahan - totOut) +
-    _cF('G17', 40, 'IF(D17=0,0,E17/D17)', (totPagu + totTambahan) ? totOut / (totPagu + totTambahan) : 0) +
-    _cS('H17', 28, '\u2014') + `</row>`;
+    _cF('B17', 27, 'SUM(B12:B16)', totAlokasi) +
+    _cF('C17', 27, 'SUM(C12:C16)', totOut) +
+    _cF('D17', 27, 'SUM(D12:D16)', totAlokasi - totOut) +
+    _cF('E17', 40, 'IF(B17=0,0,C17/B17)', totAlokasi ? totOut / totAlokasi : 0) +
+    _cS('F17', 28, '\u2014') + `</row>`;
   d += `<row r="18"/>`;
   d += `<row r="19" ht="24"><c r="A19" s="30" t="inlineStr"><is><t>DAFTAR TRANSAKSI (SEMUA)</t></is></c></row>`;
   d += `<row r="20" ht="26">` + ['Tanggal', 'Jenis', 'Pos', 'Keterangan', 'Penanggung Jawab', 'Nominal (Rp)'].map((h, i) => _cS(_colL(i + 1) + '20', 4, h)).join('') + `</row>`;
@@ -1222,7 +1360,7 @@ function buildXLSX(){
     d += `<row r="${row}" ht="19">` +
       _cN('A' + row, 9 + alt, xlsxSerial(t.tanggal)) +
       _cS('B' + row, 11 + alt, t.jenis === 'masuk' ? 'Masuk' : 'Keluar') +
-      _cS('C' + row, t.pos ? (CHIP[t.pos] || 11) : 11 + alt, posLabelTx(t)) +
+      _cS('C' + row, (t.jenis === 'keluar' && t.pos) ? (CHIP[t.pos] || 11) : 11 + alt, posLabelTx(t)) +
       _cS('D' + row, 5 + alt, t.ket) +
       _cS('E' + row, 11 + alt, t.pj || '\u2014') +
       _cN('F' + row, 7 + alt, t.nominal) + `</row>`;
@@ -1233,9 +1371,9 @@ function buildXLSX(){
     _cS('B' + dmTot, 26, 'SALDO AKHIR') +
     _cF('F' + dmTot, 27, `SUMIF(B21:B${dmLast},"Masuk",F21:F${dmLast})-SUMIF(B21:B${dmLast},"Keluar",F21:F${dmLast})`, totIn - totOut) + `</row>`;
   const dataMentah = _sheetXml({
-    dim: `A1:H${dmTot}`, orient: 'landscape', fitH: 0,
-    cols: [[1, 1, 15], [2, 2, 12], [3, 3, 24], [4, 4, 46], [5, 5, 15], [6, 6, 17], [7, 7, 12], [8, 8, 12]],
-    merges: ['A1:H1', 'A2:H2', 'A3:H3', 'A5:H5', 'A6:H6', 'A7:H7', 'A8:H8', 'A10:H10', 'A19:H19', `B${dmTot}:E${dmTot}`],
+    dim: `A1:F${dmTot}`, orient: 'landscape', fitH: 0,
+    cols: [[1, 1, 15], [2, 2, 12], [3, 3, 16], [4, 4, 46], [5, 5, 15], [6, 6, 17]],
+    merges: ['A1:F1', 'A2:F2', 'A3:F3', 'A5:F5', 'A6:F6', 'A7:F7', 'A8:F8', 'A10:F10', 'A19:F19', `B${dmTot}:E${dmTot}`],
     freeze: [20, 0, 'A21'], filter: `A20:F${dmLast}`, rows: d
   });
 
@@ -1325,6 +1463,7 @@ async function ghPull(silent){
     if(ghHash(remote.content) === ghHash(ghStateJson())){ c.lastSha = remote.sha; c.baseHash = ghHash(remote.content); c.lastSync = Date.now(); ghSaveCfg(c); ghSetStatus('✅ Sudah sinkron — ' + ghStamp()); return true; }
     state = obj;
     if(state.v !== 2) state.v = 2;
+    migrateAlokasi(state);
     save();
     c.lastSha = remote.sha; c.baseHash = ghHash(remote.content); c.lastSync = Date.now(); ghSaveCfg(c);
     fillPosSelects(); renderAll(); ghSetStatus('✅ ' + ghStamp());
@@ -1408,7 +1547,7 @@ function buildPrint(){
   const rows = [...state.transaksi].sort((a,b) => a.tanggal.localeCompare(b.tanggal)).map(x =>
     `<tr><td>${x.tanggal}</td><td>${x.jenis === 'masuk' ? 'Masuk' : 'Keluar'}</td><td>${esc(posLabelTx(x))}</td><td>${esc(x.ket)}</td><td>${esc(x.pj || '')}</td><td class="r">${fmtNum(x.nominal)}</td></tr>`).join('');
   const posRows = state.pos.map(p => { const d = t.perPos[p.id];
-    return `<tr><td>${esc(p.nama)}</td><td class="r">${fmtNum(p.pagu)}</td><td class="r">${fmtNum(d.tambahan)}</td><td class="r">${fmtNum(d.totalAlokasi)}</td><td class="r">${fmtNum(d.terpakai)}</td><td class="r">${fmtNum(d.sisa)}</td><td class="r">${Math.round(d.pct)}%</td></tr>`; }).join('');
+    return `<tr><td>${esc(p.nama)}</td><td class="r">${fmtNum(d.alokasi)}</td><td class="r">${fmtNum(d.terpakai)}</td><td class="r">${fmtNum(d.sisa)}</td><td class="r">${Math.round(d.pct)}%</td></tr>`; }).join('');
   const kasRows = state.anggota.map(a => {
     const lunas = MINGGU.filter(m => (state.kas[a.id] || {})[String(m)]).length;
     const total = state.transaksi.filter(x => x.sumber === 'kas' && x.kasAnggota === a.id).reduce((s,x) => s + x.nominal, 0);
@@ -1421,7 +1560,7 @@ function buildPrint(){
     <tr><th>Total Pengeluaran</th><td class="r">${fmt(t.keluar)}</td></tr>
     <tr><th>Sisa Saldo</th><td class="r"><b>${fmt(t.saldo)}</b></td></tr></table>
     <h2>Pos Anggaran</h2>
-    <table><tr><th>Pos</th><th>Pagu Awal</th><th>Dana Tambahan</th><th>Total Alokasi</th><th>Terpakai</th><th>Sisa</th><th>%</th></tr>${posRows}</table>
+    <table><tr><th>Pos</th><th>Alokasi</th><th>Terpakai</th><th>Sisa</th><th>%</th></tr>${posRows}</table>
     <h2>Kas Mingguan (iuran ${fmt(state.iuran)}/minggu)</h2>
     <table><tr><th>Anggota</th><th>Lunas</th><th>Total</th></tr>${kasRows}</table>
     <h2>Riwayat Transaksi (${state.transaksi.length})</h2>
@@ -1430,11 +1569,11 @@ function buildPrint(){
 }
 window.addEventListener('beforeprint', buildPrint);
 function resetSeed(){
-  if(!confirm('Kembalikan semua data ke data awal (pagu, anggota, transaksi awal)? Data perubahan akan hilang.')) return;
+  if(!confirm('Kembalikan semua data ke data awal (alokasi, anggota, transaksi awal)? Data perubahan akan hilang.')) return;
   state = seed(); save(); fillPosSelects(); renderAll(); toast('↺ Data awal dipulihkan');
 }
 function clearAll(){
-  if(!confirm('Hapus SEMUA transaksi dan kas (mulai dari nol)? Pagu dan anggota tetap.')) return;
+  if(!confirm('Hapus SEMUA transaksi dan kas (mulai dari nol)? Alokasi dan anggota tetap.')) return;
   state.transaksi = [];
   state.kas = {};
   state.pos.forEach(p => p.awal = 0);
@@ -1480,7 +1619,7 @@ if('serviceWorker' in navigator && location.protocol.indexOf('http') === 0){
 }
 
 /* ================= INIT ================= */
-function renderAll(){ renderDashboard(); renderKas(); renderRiwayat(); }
+function renderAll(){ renderDashboard(); renderKas(); renderRiwayat(); if($('#alokasiPanel').style.display !== 'none') renderAlokasiPanel(); }
 $('#todayLabel').textContent = new Date().toLocaleDateString('id-ID', { weekday:'long', day:'numeric', month:'long', year:'numeric' });
 applyTheme();
 fillPosSelects();
